@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+venv313/
+.venv/
+env/
+ENV/
+
+# Environment variables - NEVER commit these
+.env
+*.env
+
+# IDEs
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Node
+node_modules/
+frontnend/node_modules/
+
+# Frontend build output
+frontnend/dist/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Uploaded files (local only)
+Backend/uploads/
+
+# Tunnel binary
+cloudflared.exe
+tunnel.js
+package.json
+package-lock.json
+node_modules/
