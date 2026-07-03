@@ -51,9 +51,6 @@ desktop.ini
 # Uploaded files (local only)
 Backend/uploads/
 
-# Tunnel binary
+# Tunnel binary and temp files
 cloudflared.exe
 tunnel.js
-package.json
-package-lock.json
-node_modules/
