@@ -58,9 +58,11 @@ origins = settings.ALLOWED_ORIGINS
 if settings.FRONTEND_URL:
     origins.append(settings.FRONTEND_URL)
 
+# Allow all vercel.app subdomains (handles preview deployments too)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allow_headers=["*"],

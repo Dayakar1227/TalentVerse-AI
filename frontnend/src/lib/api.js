@@ -1,6 +1,6 @@
 // In dev, Vite proxies /api and /uploads to the backend (see vite.config.js).
-// In production, the backend serves the frontend so same-origin works too.
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://started-meditation-builders-fabrics.trycloudflare.com';
+// In production (Vercel), VITE_API_BASE_URL is set to the Render backend URL.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 const TOKEN_KEY = 'talentverse_token';
 
