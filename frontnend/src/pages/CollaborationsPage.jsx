@@ -1,20 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, Search, Plus, MessageSquare, Navigation, Sparkles, Clapperboard, Video, UserPlus, Heart, Loader2 } from 'lucide-react';
+import { Users, MapPin, Search, Plus, MessageSquare, Navigation, Sparkles, Heart, Loader2, ArrowUpRight, Filter } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { expressCollaborationInterest, getCollaborations, resolveAssetUrl } from '../lib/api.js';
 
-const budgetColors = {
-  'Passion Project': 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300',
-  Split: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300',
-  'Low Budget': 'bg-teal-50 text-teal-600 dark:bg-teal-950/40 dark:text-teal-300',
-  Paid: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300',
+const budgetStyles = {
+  'Passion Project': 'text-rose-400 bg-rose-500/10 border-rose-500/20',
+  'Split': 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+  'Low Budget': 'text-teal-400 bg-teal-500/10 border-teal-500/20',
+  'Paid': 'text-gold-400 bg-gold-500/10 border-gold-500/20',
 };
 
-function formatDate(value) {
+function timeAgo(value) {
   if (!value) return 'recently';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'recently';
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const d = new Date(value);
+  if (isNaN(d)) return 'recently';
+  const diff = Math.floor((Date.now() - d) / 1000);
+  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+  return `${Math.floor(diff/86400)}d ago`;
 }
 
 export default function CollaborationsPage() {
@@ -24,199 +28,181 @@ export default function CollaborationsPage() {
   const [collaborations, setCollaborations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [liked, setLiked] = useState(new Set());
   const navigate = useNavigate();
 
   useEffect(() => {
     let active = true;
     setIsLoading(true);
     setError('');
-
     getCollaborations({ category: filter, search })
-      .then((data) => {
-        if (active) setCollaborations(data || []);
-      })
-      .catch((err) => {
-        if (active) setError(err.message || 'Could not load collaborations.');
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+      .then(data => { if (active) setCollaborations(data || []); })
+      .catch(err => { if (active) setError(err.message || 'Could not load collaborations.'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, [filter, search]);
-
-  const filtered = useMemo(() => collaborations, [collaborations]);
 
   const handleLocate = () => {
     setIsLocating(true);
     if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          try {
-            const { latitude, longitude } = position.coords;
-            // Use reverse geocoding to get city name from coordinates
-            const response = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
-            );
-            const data = await response.json();
-            
-            // Extract city name from the response
-            const city = data.address?.city || data.address?.town || data.address?.county || 'Unknown';
-            
-            // Filter collaborations by the detected city
-            setSearch(city);
-            setFilter('All');
-          } catch (err) {
-            console.error('Reverse geocoding error:', err);
-          } finally {
-            setIsLocating(false);
-          }
-        },
-        () => setIsLocating(false),
-      );
-    } else {
-      setIsLocating(false);
-    }
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+          const d = await r.json();
+          setSearch(d.address?.city || d.address?.town || d.address?.county || '');
+          setFilter('All');
+        } catch { /* ignore */ } finally { setIsLocating(false); }
+      }, () => setIsLocating(false));
+    } else setIsLocating(false);
   };
 
   const handleConnect = async (collab) => {
-    try {
-      await expressCollaborationInterest(collab.id);
-    } catch {
-      // Navigation still matters most here; interest can be retried from the profile/chat flow later.
-    }
-
-    if (collab.creator_id) {
-      navigate(`/profile/${collab.creator_id}?chat=1`);
-    }
+    try { await expressCollaborationInterest(collab.id); } catch { /* retry later */ }
+    if (collab.creator_id) navigate(`/profile/${collab.creator_id}?chat=1`);
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+    <div className="space-y-6 p-1">
+      {/* Header */}
+      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center space-x-2 text-sm font-bold uppercase tracking-widest text-violet-600 dark:text-violet-300">
-            <Sparkles className="h-4 w-4" /><span>AI Matchmaker</span>
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="w-3.5 h-3.5 text-brand-400" />
+            <span className="text-xs text-slate-500 font-medium uppercase tracking-widest">AI Matchmaker</span>
           </div>
-          <h1 className="mb-2 font-display text-3xl font-bold text-slate-900 dark:text-white">Creative Cooperation</h1>
-          <p className="text-slate-500 dark:text-slate-400">Find collaborators across India's growing creative metros.</p>
+          <h1 className="font-display text-2xl font-bold text-white">Creative Collaborations</h1>
+          <p className="text-sm text-slate-400 mt-1">Find your next crew across India's creative metros.</p>
         </div>
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={handleLocate}
-            className={`flex items-center space-x-2 rounded-2xl border border-slate-200 bg-white px-6 py-3 text-sm font-bold soft-shadow transition-all hover:border-violet-300 dark:border-slate-700 dark:bg-slate-900 ${isLocating ? 'animate-pulse text-violet-600' : 'text-slate-600 dark:text-slate-200'}`}
-          >
-            <Navigation className={`h-4 w-4 ${isLocating ? 'animate-spin' : ''}`} />
-            <span>{isLocating ? 'Locating...' : 'Detect City'}</span>
+        <div className="flex items-center gap-2">
+          <button onClick={handleLocate}
+            className={`btn-secondary text-sm py-2 ${isLocating ? 'opacity-75' : ''}`}>
+            <Navigation className={`w-4 h-4 ${isLocating ? 'animate-spin' : ''}`} />
+            {isLocating ? 'Locating...' : 'Detect City'}
           </button>
-          <button className="rounded-2xl bg-violet-600 p-4 text-white soft-shadow transition-all hover:scale-105 hover:bg-violet-700">
-            <Plus className="h-5 w-5" />
+          <button className="btn-primary text-sm py-2 px-3">
+            <Plus className="w-4 h-4" />
           </button>
         </div>
-      </div>
+      </motion.div>
 
-      <div className="flex flex-col items-center gap-6 rounded-[32px] border border-slate-50 bg-white p-6 soft-shadow dark:border-slate-800 dark:bg-slate-900 md:flex-row">
-        <div className="relative w-full flex-1">
-          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search by city, role, or project..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="w-full rounded-2xl border-none bg-slate-50 py-3 pl-11 pr-4 outline-none transition-all focus:ring-2 focus:ring-violet-500/20 dark:bg-slate-800 dark:text-white"
-          />
+      {/* Search + filters */}
+      <div className="card p-4 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <input type="text" placeholder="Search by city, role, or project..."
+            value={search} onChange={e => setSearch(e.target.value)}
+            className="input pl-9 py-2.5 text-sm" />
         </div>
-        <div className="flex w-full items-center space-x-4 overflow-x-auto pb-2 md:w-auto md:pb-0">
-          {['All', 'Film', 'Photography', 'Video', 'Theatre'].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setFilter(cat)}
-              className={`whitespace-nowrap rounded-xl px-5 py-2 text-sm font-bold transition-all ${filter === cat ? 'bg-violet-100 text-violet-600 dark:bg-violet-950/40 dark:text-violet-300' : 'bg-slate-50 text-slate-500 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}`}
-            >
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
+          {['All', 'Film', 'Photography', 'Video', 'Theatre', 'Music'].map(cat => (
+            <button key={cat} onClick={() => setFilter(cat)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-fast border ${
+                filter === cat
+                  ? 'bg-brand-500/15 border-brand-500/40 text-brand-300'
+                  : 'bg-surface-700 border-surface-600 text-slate-400 hover:text-white'
+              }`}>
               {cat}
             </button>
           ))}
         </div>
       </div>
 
-      {error && <div className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-600 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-sm text-red-400">{error}</div>
+      )}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      {/* Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {isLoading ? (
-          <div className="col-span-full flex items-center justify-center gap-3 rounded-[32px] bg-white p-10 text-slate-500 soft-shadow dark:bg-slate-900 dark:text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Loading collaborations...
-          </div>
-        ) : filtered.length ? filtered.map((collab) => (
-          <div key={collab.id} className="flex flex-col overflow-hidden rounded-[32px] border border-slate-50 bg-white soft-shadow transition-all hover:border-violet-100 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-violet-800">
-            <div className="flex-1 p-8">
-              <div className="mb-6 flex items-start justify-between gap-4">
-                <div className="flex items-center space-x-4">
-                  <img src={resolveAssetUrl(collab.creator_avatar) || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(collab.creator_name || 'TV')}`} className="h-12 w-12 rounded-2xl object-cover" alt={collab.creator_name} />
+          Array(4).fill(0).map((_, i) => (
+            <div key={i} className="card h-56 animate-pulse bg-surface-700" />
+          ))
+        ) : collaborations.length ? collaborations.map((collab, i) => (
+          <motion.div key={collab.id}
+            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
+            className="card-hover flex flex-col overflow-hidden">
+            <div className="p-5 flex-1">
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={resolveAssetUrl(collab.creator_avatar) || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(collab.creator_name || 'TV')}`}
+                    className="w-10 h-10 rounded-xl object-cover border border-surface-500"
+                    alt={collab.creator_name}
+                  />
                   <div>
-                    <h3 className="font-bold text-slate-900 dark:text-white">{collab.title}</h3>
-                    <p className="text-xs text-slate-400">by {collab.creator_name} • {formatDate(collab.created_at)}</p>
+                    <h3 className="font-semibold text-white text-sm leading-tight">{collab.title}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">by {collab.creator_name} · {timeAgo(collab.created_at)}</p>
                   </div>
                 </div>
-                <div className="flex flex-col items-end">
-                  <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${budgetColors[collab.budget_type] ?? 'bg-slate-50 text-slate-500 dark:bg-slate-800 dark:text-slate-300'}`}>
+                <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                  <span className={`badge border text-xs ${budgetStyles[collab.budget_type] || 'bg-surface-600 text-slate-400'}`}>
                     {collab.budget_type}
                   </span>
-                  <div className="mt-2 flex items-center space-x-1 text-slate-400">
-                    <MapPin className="h-3 w-3" /><span className="text-[10px] font-medium">{collab.location}</span>
-                  </div>
+                  <span className="flex items-center gap-1 text-xs text-slate-500">
+                    <MapPin className="w-3 h-3" />{collab.location}
+                  </span>
                 </div>
               </div>
 
-              <p className="mb-6 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{collab.description}</p>
+              <p className="text-xs text-slate-400 leading-relaxed mb-4 line-clamp-2">{collab.description}</p>
 
-              <div className="space-y-4">
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Roles Needed</p>
-                <div className="flex flex-wrap gap-2">
-                  {(collab.roles_needed || []).map((role) => (
-                    <div key={role} className="flex items-center space-x-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                      <UserPlus className="h-3 w-3 text-violet-500" /><span>{role}</span>
-                    </div>
+              <div>
+                <p className="text-xs text-slate-600 font-semibold uppercase tracking-widest mb-2">Roles Needed</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(collab.roles_needed || []).map(role => (
+                    <span key={role} className="badge bg-surface-600 border border-surface-500 text-slate-300 text-xs">
+                      {role}
+                    </span>
                   ))}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-50 bg-slate-50/50 px-8 py-6 dark:border-slate-800 dark:bg-slate-950/40">
-              <span className="text-xs font-medium text-slate-400">{collab.interested_count || 0} interested</span>
-              <div className="flex items-center space-x-2">
-                <button className="p-3 text-slate-400 transition-colors hover:text-rose-500"><Heart className="h-5 w-5" /></button>
-                <button onClick={() => handleConnect(collab)} className="flex items-center space-x-2 rounded-2xl bg-violet-600 px-6 py-3 text-sm font-bold text-white soft-shadow transition-all hover:bg-violet-700">
-                  <MessageSquare className="h-4 w-4" /><span>Connect</span>
+            <div className="flex items-center justify-between border-t border-surface-700 px-5 py-3">
+              <span className="text-xs text-slate-500">{collab.interested_count || 0} interested</span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setLiked(p => { const n = new Set(p); n.has(collab.id) ? n.delete(collab.id) : n.add(collab.id); return n; })}
+                  className={`p-2 rounded-lg transition-fast ${liked.has(collab.id) ? 'text-rose-400 bg-rose-500/10' : 'text-slate-500 hover:text-rose-400 hover:bg-surface-600'}`}>
+                  <Heart className="w-4 h-4" fill={liked.has(collab.id) ? 'currentColor' : 'none'} />
+                </button>
+                <button onClick={() => handleConnect(collab)}
+                  className="btn-primary text-xs py-2 px-4">
+                  <MessageSquare className="w-3.5 h-3.5" /> Connect
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
         )) : (
-          <div className="col-span-full rounded-[32px] border border-dashed border-slate-200 bg-white p-10 text-center text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-            No collaborations found for this filter.
+          <div className="lg:col-span-2 flex flex-col items-center gap-4 py-16 text-center card rounded-2xl">
+            <Users className="w-10 h-10 text-slate-600" />
+            <div>
+              <p className="font-semibold text-white">No collaborations found</p>
+              <p className="text-sm text-slate-400 mt-1">Try adjusting your filters or be the first to post!</p>
+            </div>
+            <button className="btn-primary text-sm mt-2">
+              <Plus className="w-4 h-4" /> Post a Collaboration
+            </button>
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <div className="rounded-[32px] bg-gradient-to-br from-indigo-500 to-indigo-600 p-8 text-white soft-shadow">
-          <Clapperboard className="mb-4 h-10 w-10 opacity-50" />
-          <h3 className="mb-2 font-display text-xl font-bold">Bollywood Sprints</h3>
-          <p className="text-sm text-indigo-100">Find lighting and sound teams for fast commercial shoots in Mumbai.</p>
-        </div>
-        <div className="rounded-[32px] bg-gradient-to-br from-violet-500 to-violet-600 p-8 text-white soft-shadow">
-          <Video className="mb-4 h-10 w-10 opacity-50" />
-          <h3 className="mb-2 font-display text-xl font-bold">OTT Content Crews</h3>
-          <p className="text-sm text-violet-100">Build crews for web-series production in Delhi and Bengaluru.</p>
-        </div>
-        <div className="rounded-[32px] bg-gradient-to-br from-teal-500 to-teal-600 p-8 text-white soft-shadow">
-          <Users className="mb-4 h-10 w-10 opacity-50" />
-          <h3 className="mb-2 font-display text-xl font-bold">Vernacular Creators</h3>
-          <p className="text-sm text-teal-100">Connect with regional language storytellers and artists.</p>
-        </div>
+      {/* Featured categories */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[
+          { title: 'Bollywood Sprints', desc: 'Fast commercial shoots in Mumbai.', color: 'from-indigo-600/80 to-indigo-800/80', icon: '🎬' },
+          { title: 'OTT Content Crews', desc: 'Web-series production in Delhi & Bengaluru.', color: 'from-brand-600/80 to-brand-800/80', icon: '📺' },
+          { title: 'Vernacular Creators', desc: 'Regional language storytellers & artists.', color: 'from-teal-600/80 to-teal-800/80', icon: '🌏' },
+        ].map((c, i) => (
+          <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} viewport={{ once: true }}
+            className={`relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br ${c.color} border border-white/10 cursor-pointer group hover:scale-[1.02] transition-fast`}>
+            <div className="text-3xl mb-3">{c.icon}</div>
+            <h3 className="font-display font-bold text-white text-lg mb-1">{c.title}</h3>
+            <p className="text-xs text-white/70">{c.desc}</p>
+            <ArrowUpRight className="absolute top-4 right-4 w-5 h-5 text-white/40 group-hover:text-white/70 transition-fast" />
+          </motion.div>
+        ))}
       </div>
     </div>
   );

@@ -1,24 +1,20 @@
 import React from 'react';
-import { X, Mail, Calendar, UserRound, BriefcaseBusiness, Sparkles } from 'lucide-react';
+import { X, Mail, Calendar, UserRound, Briefcase, Sparkles, MapPin, Globe, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { resolveAssetUrl } from '../lib/api.js';
 
-function formatValue(value) {
-  if (Array.isArray(value)) return value.length ? value.join(', ') : 'Not added yet';
-  return value || 'Not added yet';
-}
+const fmt = v => Array.isArray(v) ? (v.length ? v.join(', ') : '—') : (v || '—');
+const fmtRole = v => String(v || '').replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 
-function formatRole(role) {
-  return String(role || '').replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function DetailRow({ icon, label, value }) {
+function Row({ icon: Icon, label, value, accent = false }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/70">
-      <div className="mt-0.5 text-brand-600 dark:text-brand-300">{icon}</div>
-      <div>
-        <p className="text-xs font-bold uppercase text-slate-400">{label}</p>
-        <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{value}</p>
+    <div className="flex items-start gap-3 p-3 rounded-xl bg-surface-700 border border-surface-600">
+      <div className={`p-1.5 rounded-lg flex-shrink-0 mt-0.5 ${accent ? 'bg-brand-500/15' : 'bg-surface-600'}`}>
+        <Icon className={`w-3.5 h-3.5 ${accent ? 'text-brand-400' : 'text-slate-400'}`} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs text-slate-500 font-medium uppercase tracking-wide">{label}</p>
+        <p className="text-sm text-white font-medium mt-0.5 break-words">{value}</p>
       </div>
     </div>
   );
@@ -26,46 +22,61 @@ function DetailRow({ icon, label, value }) {
 
 export default function ProfileDetailsModal({ user, onClose }) {
   if (!user) return null;
-
-  const roles = user.roles?.length ? user.roles.map(formatRole) : [formatRole(user.role)];
-  const interestedRoles = user.interestedRoles?.length ? user.interestedRoles : user.skills;
+  const roles = user.roles?.length ? user.roles.map(fmtRole) : [fmtRole(user.role)];
+  const interestedRoles = user.interestedRoles?.length ? user.interestedRoles : (user.skills || []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md">
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.98 }}
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.98 }}
-        className="w-full max-w-2xl overflow-hidden rounded-[28px] border border-slate-100 bg-white soft-shadow dark:border-slate-700 dark:bg-slate-900"
+        exit={{ opacity: 0, y: 24, scale: 0.97 }}
+        transition={{ duration: 0.2 }}
+        className="w-full max-w-lg bg-surface-800 border border-surface-600 rounded-2xl shadow-glow overflow-hidden"
       >
-        <div className="flex items-start justify-between border-b border-slate-100 p-6 dark:border-slate-800">
+        {/* Header */}
+        <div className="flex items-start justify-between p-5 border-b border-surface-700">
           <div className="flex items-center gap-4">
-            <img
-              src={resolveAssetUrl(user.avatar)}
-              alt={user.name}
-              className="h-16 w-16 rounded-2xl border-2 border-white object-cover soft-shadow dark:border-slate-800"
-            />
+            <div className="relative">
+              <img src={resolveAssetUrl(user.avatar)} alt={user.name}
+                className="w-14 h-14 rounded-2xl object-cover border-2 border-surface-500" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-teal-400 rounded-full border-2 border-surface-800" />
+            </div>
             <div>
-              <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">{user.name}</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{user.bio || user.location || 'TalentVerse member'}</p>
+              <h2 className="font-display font-bold text-white text-lg leading-tight">{user.name}</h2>
+              <p className="text-xs text-slate-400 mt-0.5">{user.bio || user.location || 'TalentVerse member'}</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
-            aria-label="Close profile details"
-          >
-            <X className="h-5 w-5" />
+          <button onClick={onClose}
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-surface-600 transition-fast">
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid gap-4 p-6 sm:grid-cols-2">
-          <DetailRow icon={<UserRound className="h-5 w-5" />} label="Name" value={formatValue(user.name)} />
-          <DetailRow icon={<Mail className="h-5 w-5" />} label="Email" value={formatValue(user.email)} />
-          <DetailRow icon={<UserRound className="h-5 w-5" />} label="Gender" value={formatValue(user.gender)} />
-          <DetailRow icon={<Calendar className="h-5 w-5" />} label="DOB" value={formatValue(user.dateOfBirth)} />
-          <DetailRow icon={<BriefcaseBusiness className="h-5 w-5" />} label="Roles" value={formatValue(roles)} />
-          <DetailRow icon={<Sparkles className="h-5 w-5" />} label="Interested Roles" value={formatValue(interestedRoles)} />
+        {/* Trust score bar */}
+        <div className="px-5 py-3 border-b border-surface-700 flex items-center gap-3">
+          <Zap className="w-4 h-4 text-gold-400 flex-shrink-0" />
+          <div className="flex-1">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs text-slate-400">Trust Score</span>
+              <span className="text-xs font-bold text-gold-400">{user.trustScore}% — {user.trustScoreLevel}</span>
+            </div>
+            <div className="h-1.5 bg-surface-600 rounded-full overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-brand-500 to-gold-400 rounded-full" style={{ width: `${user.trustScore}%` }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Details */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-5">
+          <Row icon={UserRound} label="Name" value={fmt(user.name)} accent />
+          <Row icon={Mail} label="Email" value={fmt(user.email)} />
+          <Row icon={UserRound} label="Gender" value={fmt(user.gender)} />
+          <Row icon={Calendar} label="Date of Birth" value={fmt(user.dateOfBirth)} />
+          {user.location && <Row icon={MapPin} label="Location" value={fmt(user.location)} />}
+          {user.website && <Row icon={Globe} label="Website" value={fmt(user.website)} />}
+          <Row icon={Briefcase} label="Roles" value={fmt(roles)} accent />
+          <Row icon={Sparkles} label="Interested Roles" value={fmt(interestedRoles)} />
         </div>
       </motion.div>
     </div>

@@ -1,259 +1,257 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Trophy, Users, Eye, Heart, ChevronRight, CheckCircle, Clock, BookOpen, TrendingUp, Link2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  Trophy, Users, Eye, Heart, TrendingUp, Link2, Upload,
+  CheckCircle, Clock, ArrowUpRight, Sparkles, Zap, MoreHorizontal
+} from 'lucide-react';
 import { motion } from 'motion/react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { getDashboardStats, getPortfolioItems, resolveAssetUrl } from '../lib/api.js';
 
-const Film = (props) => (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect width="18" height="18" x="3" y="3" rx="2" /><path d="M7 3v18" /><path d="M17 3v18" />
-    <path d="M3 7h4" /><path d="M3 12h18" /><path d="M3 17h4" /><path d="M17 12h4" /><path d="M17 17h4" /><path d="M17 7h4" />
-  </svg>
-);
+const emptyChart = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(n => ({ name: n, views: 0 }));
 
-const emptyChartData = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name) => ({
-  name,
-  views: 0,
-}));
-
-const courses = [
-  { title: 'Indie Cinema Grading', progress: 85, icon: <Film className="w-4 h-4" />, color: 'bg-blue-500' },
-  { title: 'Storytelling for OTT', progress: 55, icon: <BookOpen className="w-4 h-4" />, color: 'bg-brand-500' },
-];
-
-const deliverables = [
-  { title: 'Complete your profile', date: 'Recommended', type: 'Profile' },
-  { title: 'Upload your first portfolio item', date: 'Next step', type: 'Portfolio' },
-];
+const CustomTooltip = ({ active, payload, label }) => {
+  if (active && payload?.length) return (
+    <div className="bg-surface-700 border border-surface-600 rounded-xl px-3 py-2 text-xs shadow-card">
+      <p className="text-slate-400 mb-1">{label}</p>
+      <p className="font-bold text-white">{payload[0].value} views</p>
+    </div>
+  );
+  return null;
+};
 
 export default function Dashboard({ user }) {
   const [dashboard, setDashboard] = useState(null);
   const [portfolio, setPortfolio] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [shareMessage, setShareMessage] = useState('');
+  const [shareMsg, setShareMsg] = useState('');
 
   useEffect(() => {
     let active = true;
-
-    async function loadDashboard() {
-      try {
-        const [statsData, portfolioData] = await Promise.all([
-          getDashboardStats(),
-          getPortfolioItems(),
-        ]);
-
-        if (!active) return;
-        setDashboard(statsData);
-        setPortfolio(portfolioData);
-      } catch {
-        if (!active) return;
-        setDashboard(null);
-        setPortfolio([]);
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    }
-
-    loadDashboard();
-
-    return () => {
-      active = false;
-    };
+    Promise.all([getDashboardStats(), getPortfolioItems()])
+      .then(([stats, items]) => { if (active) { setDashboard(stats); setPortfolio(items); } })
+      .catch(() => { if (active) { setDashboard(null); setPortfolio([]); } })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  const chartData = dashboard?.chart_data?.length ? dashboard.chart_data : emptyChartData;
-  const portfolioViews = portfolio.reduce((total, item) => total + (item.views || 0), 0);
-  const appreciations = portfolio.reduce((total, item) => total + (item.likes || 0), 0);
+  const chartData = dashboard?.chart_data?.length ? dashboard.chart_data : emptyChart;
+  const portfolioViews = portfolio.reduce((t, i) => t + (i.views || 0), 0);
+  const appreciations = portfolio.reduce((t, i) => t + (i.likes || 0), 0);
   const trustScore = Math.round(dashboard?.trust_score ?? user.trustScore ?? 50);
   const trustLevel = dashboard?.trust_score_level ?? user.trustScoreLevel ?? 'Newcomer';
-  const portfolioLink = `${window.location.origin}${window.location.pathname}#/profile/${user.id}`;
+  const profileLink = `${window.location.origin}${window.location.pathname}#/profile/${user.id}`;
 
-  const handleSharePortfolio = async () => {
-    try {
-      await navigator.clipboard.writeText(portfolioLink);
-      setShareMessage('Portfolio link copied');
-    } catch {
-      window.prompt('Copy your portfolio link', portfolioLink);
-      setShareMessage('Portfolio link generated');
-    }
-
-    window.setTimeout(() => setShareMessage(''), 2400);
+  const handleShare = async () => {
+    try { await navigator.clipboard.writeText(profileLink); setShareMsg('Copied!'); }
+    catch { window.prompt('Copy your profile link', profileLink); setShareMsg('Generated!'); }
+    setTimeout(() => setShareMsg(''), 2000);
   };
 
-  const stats = useMemo(
-    () => [
-      { icon: <Users className="text-blue-500" />, label: 'Portfolio Items', value: dashboard?.portfolio_count ?? user.portfolioCount ?? 0, change: 'Your work' },
-      { icon: <Eye className="text-brand-500" />, label: 'Portfolio Views', value: portfolioViews, change: 'Live' },
-      { icon: <Heart className="text-rose-500" />, label: 'Appreciations', value: appreciations, change: 'Live' },
-      { icon: <TrendingUp className="text-teal-500" />, label: 'Trust Score', value: `${trustScore}%`, change: trustLevel },
-    ],
-    [appreciations, dashboard?.portfolio_count, portfolioViews, trustLevel, trustScore, user.portfolioCount],
-  );
+  const stats = useMemo(() => [
+    { label: 'Portfolio Items', value: dashboard?.portfolio_count ?? user.portfolioCount ?? 0, icon: Users, color: 'text-brand-400', bg: 'bg-brand-500/10', delta: '+2 this week' },
+    { label: 'Total Views', value: portfolioViews, icon: Eye, color: 'text-blue-400', bg: 'bg-blue-500/10', delta: 'Live' },
+    { label: 'Appreciations', value: appreciations, icon: Heart, color: 'text-rose-400', bg: 'bg-rose-500/10', delta: 'Live' },
+    { label: 'Trust Score', value: `${trustScore}%`, icon: TrendingUp, color: 'text-gold-400', bg: 'bg-gold-500/10', delta: trustLevel },
+  ], [appreciations, dashboard?.portfolio_count, portfolioViews, trustLevel, trustScore, user.portfolioCount]);
 
   return (
-    <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col md:flex-row md:items-center justify-between gap-4"
-      >
+    <div className="space-y-6 p-1">
+      {/* Header */}
+      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 font-display dark:text-white">Namaste, {user.name.split(' ')[0]}!</h1>
-          <p className="text-slate-500 dark:text-slate-400">
-            {portfolio.length
-              ? 'Your account data is synced from your profile and portfolio.'
-              : 'Start by uploading your first portfolio piece.'}
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="w-4 h-4 text-gold-400" />
+            <span className="text-xs text-slate-500 font-medium uppercase tracking-widest">Dashboard</span>
+          </div>
+          <h1 className="text-2xl font-display font-bold text-white">
+            Namaste, <span className="text-gradient-brand">{user.name.split(' ')[0]}</span> 👋
+          </h1>
+          <p className="text-sm text-slate-400 mt-0.5">
+            {portfolio.length ? 'Here\'s how your creative journey looks.' : 'Upload your first portfolio piece to get started.'}
           </p>
         </div>
-        <div className="flex items-center space-x-3">
-          <div className="bg-white px-4 py-2 rounded-2xl soft-shadow border border-slate-100 flex items-center space-x-2 dark:bg-slate-900 dark:border-slate-800">
-            <Trophy className="w-5 h-5 text-amber-500" />
-            <span className="text-sm font-bold dark:text-slate-100">{trustLevel}</span>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gold-500/10 border border-gold-500/20">
+            <Trophy className="w-4 h-4 text-gold-400" />
+            <span className="text-sm font-semibold text-gold-400">{trustLevel}</span>
           </div>
-          <button
-            onClick={handleSharePortfolio}
-            className="bg-brand-600 text-white px-6 py-2 rounded-2xl font-bold soft-shadow hover:bg-brand-700 transition-all hover:scale-105 flex items-center gap-2"
-          >
-            <Link2 className="h-4 w-4" />
-            {shareMessage || 'Share Portfolio'}
+          <button onClick={handleShare}
+            className="btn-primary text-sm py-2">
+            <Link2 className="w-4 h-4" />
+            {shareMsg || 'Share Profile'}
           </button>
         </div>
       </motion.div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, i) => (
-          <motion.div
-            key={stat.label} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.1 }}
-            className="bg-white p-6 rounded-3xl soft-shadow border border-slate-50 flex flex-col hover:border-brand-100 transition-colors dark:bg-slate-900 dark:border-slate-800 dark:hover:border-brand-800"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-slate-50 rounded-2xl dark:bg-slate-800">{stat.icon}</div>
-              <span className="text-xs font-bold px-2 py-1 rounded-full bg-slate-50 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
-                {stat.change}
-              </span>
-            </div>
-            <p className="text-slate-500 text-sm mb-1 dark:text-slate-400">{stat.label}</p>
-            <h3 className="text-2xl font-bold text-slate-900 font-display dark:text-white">{stat.value}</h3>
-          </motion.div>
-        ))}
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((stat, i) => {
+          const Icon = stat.icon;
+          return (
+            <motion.div key={stat.label}
+              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}
+              className="card-hover p-4 group">
+              <div className="flex items-start justify-between mb-3">
+                <div className={`p-2 rounded-lg ${stat.bg}`}>
+                  <Icon className={`w-4 h-4 ${stat.color}`} />
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-400 transition-fast" />
+              </div>
+              <p className="text-xs text-slate-500 mb-0.5">{stat.label}</p>
+              <p className="text-xl font-bold font-display text-white">{stat.value}</p>
+              <p className="text-xs text-slate-600 mt-1">{stat.delta}</p>
+            </motion.div>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-6 rounded-[32px] soft-shadow border border-slate-50 dark:bg-slate-900 dark:border-slate-800"
-          >
-            <div className="flex items-center justify-between mb-8">
+      {/* Main content grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        {/* Left — chart + uploads */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Chart */}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+            className="card p-5">
+            <div className="flex items-center justify-between mb-5">
               <div>
-                <h3 className="text-lg font-bold dark:text-white">Engagement Analytics</h3>
-                <p className="text-xs text-slate-400 dark:text-slate-500">Views from your uploaded work</p>
+                <h3 className="font-semibold text-white text-sm">Engagement Analytics</h3>
+                <p className="text-xs text-slate-500">Portfolio views this week</p>
               </div>
-              <select className="bg-slate-50 border-none text-xs font-bold p-2 rounded-xl outline-none dark:bg-slate-800 dark:text-slate-100">
+              <select className="bg-surface-600 border border-surface-500 text-xs text-slate-300 px-2.5 py-1.5 rounded-lg outline-none">
                 <option>Last 7 Days</option>
                 <option>Last Month</option>
               </select>
             </div>
-            <div className="h-[250px] w-full">
+            <div className="h-[200px]">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData}>
                   <defs>
-                    <linearGradient id="colorViews" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+                    <linearGradient id="gView" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#9166ff" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#9166ff" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94A3B8' }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#94A3B8' }} />
-                  <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '12px' }} />
-                  <Area type="monotone" dataKey="views" stroke="#8B5CF6" strokeWidth={3} fillOpacity={1} fill="url(#colorViews)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} dy={8} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area type="monotone" dataKey="views" stroke="#9166ff" strokeWidth={2} fill="url(#gView)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           </motion.div>
 
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold font-display dark:text-white">Your Uploads</h3>
-              <button className="text-brand-600 text-sm font-bold flex items-center hover:translate-x-1 transition-transform">
-                View All <ChevronRight className="w-4 h-4" />
-              </button>
+          {/* Portfolio uploads */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-white text-sm">Your Work</h3>
+              <Link to="/upload" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 font-medium">
+                Upload more <ArrowUpRight className="w-3 h-3" />
+              </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-              {portfolio.length ? (
-                portfolio.map((work, i) => (
-                  <motion.div
-                    key={work.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.1 }}
-                    className="group relative bg-white rounded-3xl overflow-hidden soft-shadow border border-slate-100 cursor-pointer dark:bg-slate-900 dark:border-slate-800"
-                  >
-                    {String(work.image_url).includes('.mp4') ? (
-                      <video src={resolveAssetUrl(work.image_url)} className="w-full h-40 object-cover group-hover:scale-110 transition-transform duration-500" muted />
-                    ) : (
-                      <img src={resolveAssetUrl(work.image_url)} alt={work.title} className="w-full h-40 object-cover group-hover:scale-110 transition-transform duration-500" />
-                    )}
-                    <div className="p-4">
-                      <div className="flex items-center justify-between mb-1">
-                        <h4 className="font-bold text-sm text-slate-900 line-clamp-1 dark:text-slate-100">{work.title}</h4>
-                        {work.verification_status === 'verified' && <CheckCircle className="w-4 h-4 text-teal-500 shrink-0" />}
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{work.category}</p>
-                    </div>
-                  </motion.div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {isLoading ? (
+                Array(3).fill(0).map((_, i) => (
+                  <div key={i} className="card rounded-xl h-36 animate-pulse bg-surface-600" />
                 ))
-              ) : (
-                <div className="sm:col-span-3 rounded-3xl border border-dashed border-slate-200 bg-white p-8 text-center text-slate-500 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400">
-                  {isLoading ? 'Loading your portfolio...' : 'No portfolio uploads yet.'}
-                </div>
+              ) : portfolio.length ? portfolio.map((work, i) => (
+                <motion.div key={work.id}
+                  initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 + i * 0.08 }}
+                  className="group relative card rounded-xl overflow-hidden cursor-pointer hover:border-brand-500/40 transition-fast"
+                >
+                  {String(work.image_url).includes('.mp4') ? (
+                    <video src={resolveAssetUrl(work.image_url)} className="w-full h-28 object-cover" muted />
+                  ) : (
+                    <img src={resolveAssetUrl(work.image_url)} alt={work.title} className="w-full h-28 object-cover group-hover:scale-105 transition-slow" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-fast" />
+                  <div className="p-2.5">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold text-white truncate">{work.title}</p>
+                      {work.verification_status === 'verified' && <CheckCircle className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />}
+                    </div>
+                    <p className="text-xs text-slate-500">{work.category}</p>
+                  </div>
+                </motion.div>
+              )) : (
+                <Link to="/upload" className="col-span-3 flex flex-col items-center justify-center gap-3 border border-dashed border-surface-600 rounded-xl p-8 text-center hover:border-brand-500/40 transition-fast group">
+                  <div className="p-3 rounded-xl bg-brand-500/10 group-hover:bg-brand-500/20 transition-fast">
+                    <Upload className="w-5 h-5 text-brand-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">Upload your first work</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Build your verified portfolio</p>
+                  </div>
+                </Link>
               )}
             </div>
           </div>
         </div>
 
-        <div className="space-y-8">
-          <motion.div
-            initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
-            className="bg-white p-6 rounded-[32px] soft-shadow border border-slate-50 dark:bg-slate-900 dark:border-slate-800"
-          >
-            <h3 className="text-lg font-bold mb-6 font-display dark:text-white">Upskilling Course</h3>
-            <div className="space-y-6">
-              {courses.map((item) => (
-                <div key={item.title} className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center space-x-2">
-                      <div className={`p-2 rounded-lg ${item.color.replace('bg-', 'text-')} bg-opacity-10`}>{item.icon}</div>
-                      <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{item.title}</span>
-                    </div>
-                    <span className="text-xs font-bold text-slate-400">{item.progress}%</span>
-                  </div>
-                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden dark:bg-slate-800">
-                    <motion.div
-                      initial={{ width: 0 }} animate={{ width: `${item.progress}%` }} transition={{ duration: 1.5, ease: 'easeOut' }}
-                      className={`h-full ${item.color}`}
-                    />
-                  </div>
-                </div>
-              ))}
-              <button className="w-full py-3 bg-slate-50 text-slate-600 rounded-2xl text-sm font-bold hover:bg-slate-100 transition-colors dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                Continue Learning
-              </button>
+        {/* Right — trust + quick actions */}
+        <div className="space-y-4">
+          {/* Trust score card */}
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 }}
+            className="gradient-border p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <Zap className="w-4 h-4 text-gold-400" />
+              <span className="text-sm font-semibold text-white">Your Trust Score</span>
             </div>
+            <div className="flex items-end justify-between mb-3">
+              <span className="text-4xl font-display font-bold text-gradient">{trustScore}%</span>
+              <span className="text-sm font-semibold text-brand-400 mb-1">{trustLevel}</span>
+            </div>
+            <div className="h-2 bg-surface-600 rounded-full overflow-hidden mb-3">
+              <motion.div
+                initial={{ width: 0 }} animate={{ width: `${trustScore}%` }} transition={{ duration: 1.5, ease: 'easeOut' }}
+                className="h-full bg-gradient-to-r from-brand-500 to-gold-400 rounded-full"
+              />
+            </div>
+            <p className="text-xs text-slate-500">Upload & verify more work to increase your score</p>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
-            className="bg-white p-6 rounded-[32px] soft-shadow border border-slate-50 dark:bg-slate-900 dark:border-slate-800"
-          >
-            <h3 className="text-lg font-bold mb-6 font-display dark:text-white">Next Steps</h3>
-            <div className="space-y-4">
-              {deliverables.map((notif) => (
-                <div key={notif.title} className="flex items-start space-x-4 p-3 rounded-2xl hover:bg-slate-50 transition-colors cursor-pointer group dark:hover:bg-slate-800">
-                  <div className="p-3 bg-slate-50 rounded-xl group-hover:bg-white transition-colors dark:bg-slate-800 dark:group-hover:bg-slate-900">
-                    <Clock className="w-5 h-5 text-slate-400" />
+          {/* Quick actions */}
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.32 }}
+            className="card p-4 space-y-2">
+            <h3 className="text-sm font-semibold text-white mb-3">Quick Actions</h3>
+            {[
+              { label: 'Upload portfolio', to: '/upload', icon: Upload, color: 'text-brand-400 bg-brand-500/10' },
+              { label: 'Find collaborations', to: '/collaborations', icon: Users, color: 'text-teal-400 bg-teal-500/10' },
+              { label: 'Browse jobs', to: '/jobs', icon: Trophy, color: 'text-gold-400 bg-gold-500/10' },
+            ].map(a => {
+              const Icon = a.icon;
+              return (
+                <Link key={a.to} to={a.to}
+                  className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-surface-600 transition-fast group">
+                  <div className={`p-1.5 rounded-lg ${a.color.split(' ')[1]}`}>
+                    <Icon className={`w-3.5 h-3.5 ${a.color.split(' ')[0]}`} />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">{notif.title}</h4>
-                    <p className="text-xs text-slate-400 mt-1 dark:text-slate-500">{notif.date} - {notif.type}</p>
+                  <span className="text-sm text-slate-300 group-hover:text-white transition-fast">{a.label}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-600 ml-auto group-hover:text-slate-400 transition-fast" />
+                </Link>
+              );
+            })}
+          </motion.div>
+
+          {/* Next steps */}
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }}
+            className="card p-4">
+            <h3 className="text-sm font-semibold text-white mb-3">Complete Your Profile</h3>
+            <div className="space-y-2.5">
+              {[
+                { label: !user.bio ? 'Add a bio' : 'Bio added ✓', done: !!user.bio },
+                { label: !user.avatar?.includes('dicebear') ? 'Profile photo ✓' : 'Upload profile photo', done: !user.avatar?.includes('dicebear') },
+                { label: (user.roles?.length > 0) ? 'Roles added ✓' : 'Add your roles', done: user.roles?.length > 0 },
+                { label: 'Upload portfolio work', done: (portfolio.length > 0) },
+              ].map((step, i) => (
+                <div key={i} className="flex items-center gap-2.5">
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 ${step.done ? 'bg-teal-500/20 border border-teal-500/40' : 'bg-surface-600 border border-surface-500'}`}>
+                    {step.done && <CheckCircle className="w-3 h-3 text-teal-400" />}
                   </div>
+                  <span className={`text-xs ${step.done ? 'text-slate-500 line-through' : 'text-slate-300'}`}>{step.label}</span>
                 </div>
               ))}
             </div>

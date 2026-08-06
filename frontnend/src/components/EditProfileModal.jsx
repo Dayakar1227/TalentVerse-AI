@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { Camera, Save, X } from 'lucide-react';
-import { motion } from 'motion/react';
+import { Camera, Save, X, User } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { resolveAssetUrl, updateProfile, uploadAvatar } from '../lib/api.js';
 
-function splitList(value) {
-  return value.split(',').map((item) => item.trim()).filter(Boolean);
-}
+const splitList = v => v.split(',').map(s => s.trim()).filter(Boolean);
 
 export default function EditProfileModal({ user, onClose, onUserUpdate }) {
   const [form, setForm] = useState({
@@ -24,133 +22,133 @@ export default function EditProfileModal({ user, onClose, onUserUpdate }) {
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleChange = (event) => {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-  };
+  const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
 
-  const handleAvatar = (event) => {
-    const file = event.target.files?.[0];
+  const handleAvatar = e => {
+    const file = e.target.files?.[0];
     if (!file) return;
-
     setAvatarFile(file);
     setAvatarPreview(URL.createObjectURL(file));
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setError('');
-    setStatus('');
-    setIsSaving(true);
-
+  const handleSubmit = async e => {
+    e.preventDefault();
+    setError(''); setStatus(''); setIsSaving(true);
     try {
       let nextUser = await updateProfile({
-        name: form.name,
-        gender: form.gender,
-        date_of_birth: form.dateOfBirth,
-        roles: splitList(form.roles),
-        interested_roles: splitList(form.interestedRoles),
-        bio: form.bio,
-        location: form.location,
-        website: form.website,
+        name: form.name, gender: form.gender, date_of_birth: form.dateOfBirth,
+        roles: splitList(form.roles), interested_roles: splitList(form.interestedRoles),
+        bio: form.bio, location: form.location, website: form.website,
       });
-
-      if (avatarFile) {
-        nextUser = await uploadAvatar(avatarFile);
-      }
-
+      if (avatarFile) nextUser = await uploadAvatar(avatarFile);
       onUserUpdate(nextUser);
-      setStatus('Profile updated');
-      window.setTimeout(onClose, 700);
+      setStatus('Profile updated!');
+      setTimeout(onClose, 700);
     } catch (err) {
       setError(err.message || 'Could not update profile.');
-    } finally {
-      setIsSaving(false);
-    }
+    } finally { setIsSaving(false); }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-      <motion.form
-        onSubmit={handleSubmit}
-        initial={{ opacity: 0, y: 20, scale: 0.98 }}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md">
+      <motion.form onSubmit={handleSubmit}
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.98 }}
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[28px] border border-slate-100 bg-white soft-shadow dark:border-slate-700 dark:bg-slate-900"
+        exit={{ opacity: 0, y: 24, scale: 0.97 }}
+        transition={{ duration: 0.2 }}
+        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface-800 border border-surface-600 rounded-2xl shadow-glow scrollbar-hide"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 p-6 dark:border-slate-800">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-surface-700 sticky top-0 bg-surface-800 z-10">
           <div>
-            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Update what coworkers see on your profile.</p>
+            <h2 className="font-display font-bold text-white text-lg">Edit Profile</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Update what others see on your profile</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
-            aria-label="Close edit profile"
-          >
-            <X className="h-5 w-5" />
+          <button type="button" onClick={onClose}
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-surface-600 transition-fast">
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="grid gap-6 p-6 md:grid-cols-[180px_1fr]">
-          <div>
-            <div className="relative mx-auto h-32 w-32">
-              <img src={avatarPreview} alt={user.name} className="h-32 w-32 rounded-3xl object-cover soft-shadow" />
-              <label className="absolute -bottom-2 -right-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-brand-600 text-white soft-shadow hover:bg-brand-700">
-                <Camera className="h-5 w-5" />
+        <div className="p-6 space-y-5">
+          {/* Avatar */}
+          <div className="flex items-center gap-5">
+            <div className="relative flex-shrink-0">
+              <img src={avatarPreview} alt={user.name}
+                className="w-20 h-20 rounded-2xl object-cover border-2 border-surface-500" />
+              <label className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-xl bg-brand-500 hover:bg-brand-400 flex items-center justify-center cursor-pointer transition-fast">
+                <Camera className="w-4 h-4 text-white" />
                 <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleAvatar} />
               </label>
             </div>
-            <p className="mt-4 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">PNG, JPG, or WEBP up to 5 MB</p>
+            <div>
+              <p className="text-sm font-semibold text-white">{user.name}</p>
+              <p className="text-xs text-slate-400 mt-0.5">PNG, JPG or WEBP, max 5MB</p>
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-2 sm:col-span-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Name</span>
-              <input name="name" value={form.name} onChange={handleChange} required className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
-            <label className="space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Gender</span>
-              <input name="gender" value={form.gender} onChange={handleChange} placeholder="Female, Male, Non-binary..." className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
-            <label className="space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">DOB</span>
-              <input name="dateOfBirth" type="date" value={form.dateOfBirth} onChange={handleChange} className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
-            <label className="space-y-2 sm:col-span-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Roles</span>
-              <input name="roles" value={form.roles} onChange={handleChange} placeholder="Photographer, Editor" className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
-            <label className="space-y-2 sm:col-span-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Interested Roles</span>
-              <input name="interestedRoles" value={form.interestedRoles} onChange={handleChange} placeholder="Director, Colorist, Scriptwriter" className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
-            <label className="space-y-2 sm:col-span-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Bio</span>
-              <textarea name="bio" value={form.bio} onChange={handleChange} rows={3} className="w-full resize-none rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
-            <label className="space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Location</span>
-              <input name="location" value={form.location} onChange={handleChange} className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
-            <label className="space-y-2">
-              <span className="text-xs font-bold uppercase text-slate-400">Website</span>
-              <input name="website" value={form.website} onChange={handleChange} className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </label>
+          {/* Form grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Full Name *</label>
+              <input name="name" value={form.name} onChange={handleChange} required className="input text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Gender</label>
+              <input name="gender" value={form.gender} onChange={handleChange} placeholder="Female, Male, Non-binary..." className="input text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Date of Birth</label>
+              <input name="dateOfBirth" type="date" value={form.dateOfBirth} onChange={handleChange} className="input text-sm" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Your Roles</label>
+              <input name="roles" value={form.roles} onChange={handleChange} placeholder="Photographer, Editor, Director..." className="input text-sm" />
+              <p className="text-xs text-slate-500 mt-1">Separate multiple roles with commas</p>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Interested Roles</label>
+              <input name="interestedRoles" value={form.interestedRoles} onChange={handleChange} placeholder="Colorist, Scriptwriter, Art Director..." className="input text-sm" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Bio</label>
+              <textarea name="bio" value={form.bio} onChange={handleChange} rows={3}
+                placeholder="Tell your creative story..." className="input text-sm resize-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Location</label>
+              <input name="location" value={form.location} onChange={handleChange} placeholder="Mumbai, India" className="input text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Website</label>
+              <input name="website" value={form.website} onChange={handleChange} placeholder="https://yoursite.com" className="input text-sm" />
+            </div>
           </div>
+
+          {/* Feedback */}
+          <AnimatePresence>
+            {(error || status) && (
+              <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                className={`px-4 py-3 rounded-xl text-sm font-medium ${
+                  error ? 'bg-red-500/10 border border-red-500/20 text-red-400'
+                       : 'bg-teal-500/10 border border-teal-500/20 text-teal-400'
+                }`}>
+                {error || status}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {(error || status) && (
-          <div className={`mx-6 mb-4 rounded-2xl px-4 py-3 text-sm font-semibold ${error ? 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300' : 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300'}`}>
-            {error || status}
-          </div>
-        )}
-
-        <div className="flex justify-end gap-3 border-t border-slate-100 p-6 dark:border-slate-800">
-          <button type="button" onClick={onClose} className="rounded-2xl px-5 py-3 text-sm font-bold text-slate-500 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
-          <button type="submit" disabled={isSaving} className="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70">
-            <Save className="h-4 w-4" />
-            {isSaving ? 'Saving...' : 'Save Profile'}
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-surface-700">
+          <button type="button" onClick={onClose} className="btn-ghost text-sm">Cancel</button>
+          <button type="submit" disabled={isSaving}
+            className="btn-primary text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+            {isSaving ? (
+              <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</>
+            ) : (
+              <><Save className="w-4 h-4" /> Save Profile</>
+            )}
           </button>
         </div>
       </motion.form>

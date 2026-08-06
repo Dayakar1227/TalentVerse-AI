@@ -1,110 +1,146 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { MapPin, Building2, Globe, ArrowLeft, CheckCircle, ExternalLink } from 'lucide-react';
+import { MapPin, Building2, Globe, ArrowLeft, CheckCircle, ExternalLink, Users, ArrowUpRight } from 'lucide-react';
+import { motion } from 'motion/react';
 import { mockCompanies, mockJobs } from '../data/mockData.js';
 
 export default function CompanyProfile({ user }) {
   const { id } = useParams();
   const company = id ? mockCompanies[id] : null;
 
-  if (!company) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <Building2 className="w-16 h-16 text-slate-200 mb-4" />
-        <h2 className="text-2xl font-bold text-slate-900">Agency Not Found</h2>
-        <p className="text-slate-500 mb-8">The profile you're looking for doesn't exist.</p>
-        <Link to="/jobs" className="text-violet-600 font-bold hover:underline flex items-center">
-          <ArrowLeft className="w-4 h-4 mr-2" /> Back to Jobs
-        </Link>
+  if (!company) return (
+    <div className="flex flex-col items-center gap-4 py-20 text-center p-1">
+      <div className="p-4 rounded-2xl bg-surface-700 border border-surface-600">
+        <Building2 className="w-10 h-10 text-slate-500" />
       </div>
-    );
-  }
+      <div>
+        <h2 className="font-display text-xl font-bold text-white">Company Not Found</h2>
+        <p className="text-slate-400 text-sm mt-1">This profile doesn't exist or was removed.</p>
+      </div>
+      <Link to="/jobs" className="btn-secondary text-sm mt-2">
+        <ArrowLeft className="w-4 h-4" /> Back to Jobs
+      </Link>
+    </div>
+  );
 
-  const companyJobs = mockJobs.filter(job => job.companyId === id);
+  const companyJobs = mockJobs.filter(j => j.companyId === id);
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <Link to="/jobs" className="inline-flex items-center text-slate-500 hover:text-violet-600 transition-colors font-medium text-sm group">
-        <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
-        Back to Jobs
+    <div className="space-y-6 p-1 max-w-5xl mx-auto">
+      <Link to="/jobs" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-fast group">
+        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-fast" /> Back to Jobs
       </Link>
 
       {/* Banner + Logo */}
-      <div className="relative">
-        <div className="h-64 rounded-[40px] overflow-hidden soft-shadow border border-slate-100 bg-slate-200">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+        className="card overflow-hidden">
+        <div className="h-44 overflow-hidden relative">
           <img src={company.banner} alt={company.name} className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-surface-800/80 to-transparent" />
         </div>
-        <div className="absolute -bottom-16 left-8 md:left-12 flex items-end space-x-6">
-          <div className="w-32 h-32 rounded-3xl bg-white p-2 soft-shadow border border-slate-50">
-            <img src={company.logo} alt={company.name} className="w-full h-full rounded-2xl object-cover" />
-          </div>
-          <div className="pb-4">
-            <h1 className="text-3xl font-bold text-slate-900 font-display">{company.name}</h1>
-            <div className="flex items-center space-x-4 mt-1">
-              <span className="text-sm font-medium text-slate-500 flex items-center">
-                <Building2 className="w-4 h-4 mr-1 text-slate-400" /> {company.industry}
+        <div className="px-6 pb-6">
+          <div className="-mt-10 flex flex-col sm:flex-row sm:items-end gap-4">
+            <div className="w-20 h-20 rounded-2xl bg-surface-700 border-2 border-surface-600 overflow-hidden flex-shrink-0 shadow-glow">
+              <img src={company.logo} alt={company.name} className="w-full h-full object-cover" />
+            </div>
+            <div className="flex-1 sm:pb-1">
+              <h1 className="font-display text-2xl font-bold text-white">{company.name}</h1>
+              <div className="flex flex-wrap gap-3 mt-1.5 text-xs text-slate-400">
+                <span className="flex items-center gap-1"><Building2 className="w-3.5 h-3.5" />{company.industry}</span>
+                <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{company.location}</span>
+                <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{company.size}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="badge bg-teal-500/10 border border-teal-500/20 text-teal-400">
+                <CheckCircle className="w-3 h-3" /> Verified
               </span>
-              <span className="text-sm font-medium text-slate-500 flex items-center">
-                <MapPin className="w-4 h-4 mr-1 text-slate-400" /> {company.location}
-              </span>
+              <a href={company.website} target="_blank" rel="noreferrer"
+                className="btn-secondary text-sm py-2">
+                <Globe className="w-4 h-4" /> Website <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
-      <div className="pt-16 grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <div className="bg-white p-8 rounded-[32px] soft-shadow border border-slate-50">
-            <h2 className="text-xl font-bold text-slate-900 mb-6 font-display">Our Mission</h2>
-            <p className="text-lg text-slate-600 italic leading-relaxed border-l-4 border-violet-100 pl-6 py-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Main content */}
+        <div className="lg:col-span-2 space-y-5">
+          {/* Mission + About */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+            className="card p-5">
+            <h2 className="font-semibold text-white mb-3">Mission</h2>
+            <blockquote className="border-l-2 border-brand-500 pl-4 py-1 text-sm text-slate-300 italic leading-relaxed">
               "{company.mission}"
-            </p>
-            <h2 className="text-xl font-bold text-slate-900 mt-10 mb-6 font-display">About Us</h2>
-            <p className="text-slate-500 leading-relaxed">{company.description}</p>
-          </div>
+            </blockquote>
+            <h2 className="font-semibold text-white mt-5 mb-3">About</h2>
+            <p className="text-sm text-slate-400 leading-relaxed">{company.description}</p>
+          </motion.div>
 
-          <div className="space-y-6">
-            <h2 className="text-xl font-bold text-slate-900 font-display">Open Gigs ({companyJobs.length})</h2>
-            <div className="grid grid-cols-1 gap-4">
-              {companyJobs.map(job => (
-                <div key={job.id} className="bg-white p-6 rounded-3xl soft-shadow border border-slate-50 flex flex-col sm:flex-row sm:items-center justify-between hover:border-violet-100 transition-all group">
+          {/* Open gigs */}
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-semibold text-white">Open Gigs ({companyJobs.length})</h2>
+            </div>
+            <div className="space-y-3">
+              {companyJobs.map((job, i) => (
+                <motion.div key={job.id}
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.06 }}
+                  className="card-hover p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-bold text-slate-900 group-hover:text-violet-600 transition-colors">{job.title}</h3>
-                    <p className="text-sm text-slate-500 mt-1">{job.type} • {job.location}</p>
+                    <h3 className="font-semibold text-white text-sm">{job.title}</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">{job.type} · {job.location}</p>
                   </div>
-                  <div className="mt-4 sm:mt-0 flex items-center space-x-4">
-                    <span className="text-sm font-bold text-slate-900">{job.salary}</span>
-                    <Link to="/upload" className="px-4 py-2 bg-violet-600 text-white rounded-xl text-xs font-bold hover:bg-violet-700">Apply</Link>
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm font-semibold text-white">{job.salary}</span>
+                    <Link to="/jobs" className="btn-primary text-xs py-2 px-4">
+                      Apply <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
-                </div>
+                </motion.div>
               ))}
+              {!companyJobs.length && (
+                <div className="card p-6 text-center">
+                  <p className="text-sm text-slate-400">No open positions right now.</p>
+                </div>
+              )}
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        <div className="space-y-8">
-          <div className="bg-white p-8 rounded-[32px] soft-shadow border border-slate-50">
-            <h2 className="text-lg font-bold text-slate-900 mb-6 font-display">Quick Info</h2>
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center text-slate-500">
-                  <Globe className="w-4 h-4 mr-2" /><span className="text-sm">Website</span>
-                </div>
-                <a href={company.website} target="_blank" rel="noreferrer" className="text-sm font-bold text-violet-600 flex items-center hover:underline">
-                  Visit <ExternalLink className="w-3 h-3 ml-1" />
-                </a>
+        {/* Sidebar */}
+        <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
+          className="space-y-4">
+          <div className="card p-4 space-y-3">
+            <h2 className="text-sm font-semibold text-white">Quick Info</h2>
+            {[
+              { label: 'Industry', value: company.industry },
+              { label: 'Size', value: company.size },
+              { label: 'Location', value: company.location },
+            ].map(r => (
+              <div key={r.label} className="flex items-start justify-between gap-2 py-2 border-b border-surface-700 last:border-0">
+                <span className="text-xs text-slate-500">{r.label}</span>
+                <span className="text-xs text-slate-300 text-right">{r.value}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center text-slate-500">
-                  <CheckCircle className="w-4 h-4 mr-2" /><span className="text-sm">Pan-India Verify</span>
-                </div>
-                <div className="flex items-center text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full text-xs font-bold">
-                  Trusted
-                </div>
-              </div>
-            </div>
+            ))}
+            <a href={company.website} target="_blank" rel="noreferrer"
+              className="flex items-center gap-2 text-xs text-brand-400 hover:text-brand-300 transition-fast pt-1">
+              <Globe className="w-3.5 h-3.5" /> {company.website.replace('https://', '')}
+              <ExternalLink className="w-3 h-3 ml-auto" />
+            </a>
           </div>
-        </div>
+
+          {/* CTA */}
+          <div className="card p-4 text-center"
+            style={{ background: 'linear-gradient(135deg, rgba(124,58,255,0.15), rgba(251,191,36,0.05))' }}>
+            <h3 className="font-semibold text-white text-sm mb-1">Work here?</h3>
+            <p className="text-xs text-slate-400 mb-3">Claim this company page to manage your listing.</p>
+            <Link to="/auth" className="btn-primary text-xs py-2 w-full justify-center">
+              Claim Page
+            </Link>
+          </div>
+        </motion.div>
       </div>
     </div>
   );

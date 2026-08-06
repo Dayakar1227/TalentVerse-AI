@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Image as ImageIcon, Loader2, ShieldCheck, Upload } from 'lucide-react';
+import { Upload, ShieldCheck, CheckCircle, Loader2, AlertCircle, Image as ImageIcon, X, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { resolveAssetUrl, uploadPortfolioItem } from '../lib/api.js';
 
 const categories = ['Photography', 'Video Edit', 'Direction', 'Story Writing', 'Design', 'Music', 'Theatre'];
@@ -11,12 +12,7 @@ export default function PortfolioUpload() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadedItem, setUploadedItem] = useState(null);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({
-    title: '',
-    category: categories[0],
-    description: '',
-    tags: '',
-  });
+  const [form, setForm] = useState({ title: '', category: categories[0], description: '', tags: '' });
 
   const previewUrl = useMemo(() => {
     if (selectedFile) return URL.createObjectURL(selectedFile);
@@ -24,56 +20,27 @@ export default function PortfolioUpload() {
     return '';
   }, [selectedFile, uploadedItem]);
 
-  const handleDrag = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setDragActive(event.type === 'dragenter' || event.type === 'dragover');
-  };
+  const isVideo = selectedFile?.type === 'video/mp4' || uploadedItem?.image_url?.includes('.mp4');
 
-  const handleChange = (event) => {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-  };
-
-  const handleDrop = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setDragActive(false);
-    if (event.dataTransfer.files?.[0]) handleFile(event.dataTransfer.files[0]);
-  };
+  const handleDrag = e => { e.preventDefault(); e.stopPropagation(); setDragActive(e.type === 'dragenter' || e.type === 'dragover'); };
+  const handleDrop = e => { e.preventDefault(); e.stopPropagation(); setDragActive(false); if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]); };
+  const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
 
   const handleFile = (file) => {
     setError('');
     setUploadedItem(null);
-
-    if (!allowedTypes.includes(file.type)) {
-      setError('Please upload a JPEG, PNG, WEBP, or MP4 file.');
-      return;
-    }
-
-    if (file.size > 500 * 1024 * 1024) {
-      setError('File exceeds 500 MB limit.');
-      return;
-    }
-
+    if (!allowedTypes.includes(file.type)) { setError('Please upload a JPEG, PNG, WEBP, or MP4 file.'); return; }
+    if (file.size > 500 * 1024 * 1024) { setError('File exceeds 500 MB limit.'); return; }
     setSelectedFile(file);
-    setForm((current) => ({
-      ...current,
-      title: current.title || file.name.replace(/\.[^/.]+$/, ''),
-      category: file.type === 'video/mp4' ? 'Video Edit' : current.category,
-    }));
+    setForm(f => ({ ...f, title: f.title || file.name.replace(/\.[^/.]+$/, ''), category: file.type === 'video/mp4' ? 'Video Edit' : f.category }));
     setUploadState('ready');
   };
 
-  const submitUpload = async (event) => {
-    event.preventDefault();
-    if (!selectedFile) {
-      setError('Choose a file before uploading.');
-      return;
-    }
-
+  const submitUpload = async (e) => {
+    e.preventDefault();
+    if (!selectedFile) { setError('Choose a file before uploading.'); return; }
     setError('');
     setUploadState('uploading');
-
     try {
       const item = await uploadPortfolioItem({ ...form, file: selectedFile });
       setUploadedItem(item);
@@ -84,124 +51,148 @@ export default function PortfolioUpload() {
     }
   };
 
-  const reset = () => {
-    setSelectedFile(null);
-    setUploadedItem(null);
-    setError('');
-    setUploadState('idle');
-    setForm({ title: '', category: categories[0], description: '', tags: '' });
-  };
-
-  const isVideo = selectedFile?.type === 'video/mp4' || uploadedItem?.image_url?.includes('.mp4');
+  const reset = () => { setSelectedFile(null); setUploadedItem(null); setError(''); setUploadState('idle'); setForm({ title: '', category: categories[0], description: '', tags: '' }); };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="text-center">
-        <h1 className="mb-2 font-display text-3xl font-bold text-slate-900 dark:text-white">Showcase Your Masterpiece</h1>
-        <p className="mx-auto max-w-lg text-slate-500 dark:text-slate-400">Upload your work and let TalentVerse verify it for your portfolio and public profile.</p>
-      </div>
-
-      <form onSubmit={submitUpload} className="grid gap-6 rounded-[40px] border border-slate-100 bg-white p-6 soft-shadow dark:border-slate-800 dark:bg-slate-900 md:grid-cols-[1.1fr_0.9fr] md:p-8">
-        <div
-          onDragEnter={handleDrag}
-          onDragLeave={handleDrag}
-          onDragOver={handleDrag}
-          onDrop={handleDrop}
-          className={`relative min-h-[360px] overflow-hidden rounded-[32px] border-2 border-dashed transition-all duration-300 ${
-            dragActive ? 'scale-[1.01] border-violet-600 bg-violet-50 dark:bg-violet-950/30' : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800'
-          }`}
-        >
-          {previewUrl ? (
-            <div className="h-full">
-              {isVideo ? (
-                <video src={previewUrl} controls className="h-full min-h-[360px] w-full object-cover" />
-              ) : (
-                <img src={previewUrl} alt={form.title || 'Portfolio preview'} className="h-full min-h-[360px] w-full object-cover" />
-              )}
-              <label className="absolute bottom-4 right-4 cursor-pointer rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-700 soft-shadow hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">
-                Change file
-                <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" className="hidden" onChange={(event) => event.target.files?.[0] && handleFile(event.target.files[0])} />
-              </label>
-            </div>
-          ) : (
-            <div className="flex min-h-[360px] flex-col items-center justify-center p-10 text-center">
-              <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(event) => event.target.files?.[0] && handleFile(event.target.files[0])} />
-              <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-white text-violet-600 soft-shadow dark:bg-slate-900">
-                <Upload className="h-10 w-10" />
-              </div>
-              <h3 className="mb-2 text-xl font-bold text-slate-900 dark:text-white">Drag and drop creative assets</h3>
-              <p className="mb-6 text-sm text-slate-400">Supports JPEG, PNG, WEBP, and MP4 up to 500MB</p>
-              <span className="rounded-2xl bg-violet-600 px-8 py-3 font-bold text-white soft-shadow">Choose from computer</span>
-            </div>
-          )}
+    <div className="max-w-5xl mx-auto space-y-6 p-1">
+      {/* Header */}
+      <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="flex items-center gap-2 mb-1">
+          <Sparkles className="w-3.5 h-3.5 text-brand-400" />
+          <span className="text-xs text-slate-500 font-medium uppercase tracking-widest">Portfolio</span>
         </div>
+        <h1 className="font-display text-2xl font-bold text-white">Showcase Your Work</h1>
+        <p className="text-sm text-slate-400 mt-1">Upload and verify your creative work. Each piece gets a unique verification ID.</p>
+      </motion.div>
 
-        <div className="space-y-5">
-          <div>
-            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">Work Details</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">These details appear in your public portfolio.</p>
-          </div>
-
-          <label className="block space-y-2">
-            <span className="text-xs font-bold uppercase text-slate-400">Title</span>
-            <input name="title" value={form.title} onChange={handleChange} required className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-          </label>
-
-          <label className="block space-y-2">
-            <span className="text-xs font-bold uppercase text-slate-400">Category</span>
-            <select name="category" value={form.category} onChange={handleChange} className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-              {categories.map((category) => <option key={category}>{category}</option>)}
-            </select>
-          </label>
-
-          <label className="block space-y-2">
-            <span className="text-xs font-bold uppercase text-slate-400">Description</span>
-            <textarea name="description" value={form.description} onChange={handleChange} rows={4} className="w-full resize-none rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-          </label>
-
-          <label className="block space-y-2">
-            <span className="text-xs font-bold uppercase text-slate-400">Tags</span>
-            <input name="tags" value={form.tags} onChange={handleChange} placeholder="cinema, portrait, editing" className="w-full rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-          </label>
-
-          {error && <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
-
-          {uploadState === 'complete' && (
-            <div className="rounded-2xl bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
-              <CheckCircle2 className="mr-2 inline h-4 w-4" />
-              Uploaded and verified. ID: {uploadedItem?.verification_id || 'TV-VERIFIED'}
+      <form onSubmit={submitUpload}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Drop zone */}
+          <motion.div initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
+            <div
+              onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrop}
+              className={`relative min-h-[360px] rounded-2xl border-2 border-dashed overflow-hidden transition-all duration-200 ${
+                dragActive ? 'border-brand-500 bg-brand-500/5 scale-[1.01]' : 'border-surface-500 bg-surface-700 hover:border-surface-400'
+              }`}
+            >
+              {previewUrl ? (
+                <>
+                  {isVideo
+                    ? <video src={previewUrl} controls className="w-full h-full min-h-[360px] object-cover" />
+                    : <img src={previewUrl} alt="Preview" className="w-full h-full min-h-[360px] object-cover" />
+                  }
+                  {/* Change file overlay */}
+                  <label className="absolute bottom-3 right-3 cursor-pointer px-3 py-2 rounded-xl bg-surface-900/80 text-xs font-semibold text-white border border-surface-600 hover:bg-surface-900 transition-fast backdrop-blur-sm">
+                    Change file
+                    <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" className="hidden"
+                      onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} />
+                  </label>
+                </>
+              ) : (
+                <label className="flex flex-col items-center justify-center min-h-[360px] p-8 text-center cursor-pointer">
+                  <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" className="hidden"
+                    onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])} />
+                  <motion.div animate={{ y: dragActive ? -8 : 0 }} className="p-5 rounded-2xl bg-surface-600 border border-surface-500 mb-5">
+                    <Upload className="w-10 h-10 text-brand-400" />
+                  </motion.div>
+                  <h3 className="font-semibold text-white text-lg mb-1">Drag & drop your work here</h3>
+                  <p className="text-sm text-slate-400 mb-5">JPEG, PNG, WEBP or MP4 up to 500MB</p>
+                  <span className="btn-primary text-sm py-2 px-6 pointer-events-none">Browse files</span>
+                </label>
+              )}
             </div>
-          )}
+          </motion.div>
 
-          <div className="flex gap-3">
-            <button type="submit" disabled={!selectedFile || uploadState === 'uploading'} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-violet-600 px-6 py-3 font-bold text-white soft-shadow hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60">
-              {uploadState === 'uploading' ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck className="h-5 w-5" />}
-              {uploadState === 'uploading' ? 'Uploading...' : uploadState === 'complete' ? 'Upload Complete' : 'Upload Work'}
-            </button>
-            {(selectedFile || uploadedItem) && (
-              <button type="button" onClick={reset} className="rounded-2xl bg-slate-100 px-5 py-3 font-bold text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                Reset
+          {/* Form */}
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}
+            className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Title *</label>
+              <input name="title" value={form.title} onChange={handleChange} required placeholder="e.g. Monsoon in Mumbai"
+                className="input text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Category *</label>
+              <select name="category" value={form.category} onChange={handleChange} className="input text-sm">
+                {categories.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Description</label>
+              <textarea name="description" value={form.description} onChange={handleChange} rows={4}
+                placeholder="Tell the story behind this work..."
+                className="input text-sm resize-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1.5">Tags</label>
+              <input name="tags" value={form.tags} onChange={handleChange} placeholder="portrait, cinematic, india..."
+                className="input text-sm" />
+            </div>
+
+            {/* Error */}
+            <AnimatePresence>
+              {error && (
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-sm text-red-400">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" /> {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Success */}
+            <AnimatePresence>
+              {uploadState === 'complete' && (
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+                  className="flex items-start gap-3 bg-teal-500/10 border border-teal-500/20 rounded-xl px-4 py-3">
+                  <CheckCircle className="w-4 h-4 text-teal-400 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-semibold text-teal-400">Uploaded & Verified!</p>
+                    <p className="text-xs text-slate-400 mt-0.5">ID: <span className="font-mono text-teal-400">{uploadedItem?.verification_id || 'TV-VERIFIED'}</span></p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Actions */}
+            <div className="flex gap-3 pt-1">
+              <button type="submit"
+                disabled={!selectedFile || uploadState === 'uploading' || uploadState === 'complete'}
+                className="flex-1 btn-primary justify-center py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                {uploadState === 'uploading' ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</>
+                ) : uploadState === 'complete' ? (
+                  <><CheckCircle className="w-4 h-4" /> Uploaded!</>
+                ) : (
+                  <><ShieldCheck className="w-4 h-4" /> Upload & Verify</>
+                )}
               </button>
-            )}
-          </div>
+              {(selectedFile || uploadedItem) && (
+                <button type="button" onClick={reset}
+                  className="btn-secondary text-sm py-3 px-4">
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </motion.div>
         </div>
       </form>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="flex items-start gap-4 rounded-3xl border border-slate-100 bg-white p-6 soft-shadow dark:border-slate-800 dark:bg-slate-900">
-          <div className="rounded-xl bg-blue-50 p-3 text-blue-600"><AlertCircle className="h-5 w-5" /></div>
-          <div>
-            <h4 className="mb-1 font-bold text-slate-900 dark:text-white">Originality Policy</h4>
-            <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">Only upload work you created or have permission to showcase.</p>
+      {/* Info cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {[
+          { icon: AlertCircle, title: 'Originality Policy', color: 'text-blue-400 bg-blue-500/10', desc: 'Only upload work you created or have rights to showcase. Plagiarism results in account suspension.' },
+          { icon: ImageIcon, title: 'Quality Standards', color: 'text-gold-400 bg-gold-500/10', desc: 'Use clear, high-resolution images or crisp MP4 videos. Quality work attracts premium opportunities.' },
+        ].map(({ icon: Icon, title, color, desc }) => (
+          <div key={title} className="card flex items-start gap-4 p-5">
+            <div className={`p-2.5 rounded-xl ${color.split(' ')[1]} flex-shrink-0`}>
+              <Icon className={`w-5 h-5 ${color.split(' ')[0]}`} />
+            </div>
+            <div>
+              <h4 className="font-semibold text-white text-sm mb-1">{title}</h4>
+              <p className="text-xs text-slate-400 leading-relaxed">{desc}</p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-start gap-4 rounded-3xl border border-slate-100 bg-white p-6 soft-shadow dark:border-slate-800 dark:bg-slate-900">
-          <div className="rounded-xl bg-amber-50 p-3 text-amber-600"><ImageIcon className="h-5 w-5" /></div>
-          <div>
-            <h4 className="mb-1 font-bold text-slate-900 dark:text-white">Quality Standards</h4>
-            <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">Use clear images or MP4 videos so recruiters can judge your work properly.</p>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );

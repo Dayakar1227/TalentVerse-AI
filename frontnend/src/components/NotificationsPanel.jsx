@@ -1,13 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Briefcase, CheckCheck, Image, UserRound } from 'lucide-react';
-import { motion } from 'motion/react';
+import { Bell, Briefcase, CheckCheck, Image, UserRound, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { getNotifications, markNotificationsRead } from '../lib/api.js';
 
-const icons = {
-  profile: <UserRound className="h-4 w-4" />,
-  portfolio: <Image className="h-4 w-4" />,
-  jobs: <Briefcase className="h-4 w-4" />,
-};
+const typeIcon = { profile: UserRound, portfolio: Image, jobs: Briefcase };
 
 export default function NotificationsPanel({ isOpen, onUnreadChange }) {
   const [items, setItems] = useState([]);
@@ -16,88 +12,80 @@ export default function NotificationsPanel({ isOpen, onUnreadChange }) {
 
   useEffect(() => {
     if (!isOpen) return;
-
     let active = true;
     setIsLoading(true);
     setError('');
-
     getNotifications()
-      .then((data) => {
-        if (!active) return;
-        setItems(data.items || []);
-        onUnreadChange(data.unread_count || 0);
-      })
-      .catch((err) => {
-        if (active) setError(err.message || 'Could not load notifications.');
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+      .then(d => { if (active) { setItems(d.items || []); onUnreadChange(d.unread_count || 0); } })
+      .catch(e => { if (active) setError(e.message || 'Could not load notifications.'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, [isOpen, onUnreadChange]);
 
   const handleMarkRead = async () => {
     try {
       await markNotificationsRead();
-      setItems((current) => current.map((item) => ({ ...item, is_read: true })));
+      setItems(c => c.map(i => ({ ...i, is_read: true })));
       onUnreadChange(0);
-    } catch (err) {
-      setError(err.message || 'Could not mark notifications as read.');
-    }
+    } catch (e) { setError(e.message); }
   };
 
   if (!isOpen) return null;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+      initial={{ opacity: 0, y: 8, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.98 }}
-      className="absolute right-0 top-12 z-50 w-[360px] overflow-hidden rounded-[24px] border border-slate-100 bg-white soft-shadow dark:border-slate-700 dark:bg-slate-900"
+      exit={{ opacity: 0, y: 8, scale: 0.97 }}
+      transition={{ duration: 0.15 }}
+      className="absolute right-0 top-12 z-50 w-80 bg-surface-800 border border-surface-600 rounded-2xl shadow-glow overflow-hidden"
     >
-      <div className="flex items-center justify-between border-b border-slate-100 p-4 dark:border-slate-800">
-        <div>
-          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">Notifications</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Account updates and next steps</p>
-        </div>
-        <button
-          onClick={handleMarkRead}
-          className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          <CheckCheck className="h-4 w-4" />
-          Read
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-surface-700">
+        <h3 className="font-semibold text-white text-sm">Notifications</h3>
+        <button onClick={handleMarkRead}
+          className="flex items-center gap-1 text-xs text-slate-400 hover:text-white transition-fast px-2 py-1 rounded-lg hover:bg-surface-600">
+          <CheckCheck className="w-3.5 h-3.5" /> Mark all read
         </button>
       </div>
 
-      <div className="max-h-[380px] overflow-y-auto p-2">
-        {isLoading && <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">Loading notifications...</div>}
-        {error && <div className="m-2 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-600 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
-        {!isLoading && !error && !items.length && (
-          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            <Bell className="mx-auto mb-3 h-6 w-6 text-slate-300" />
-            You are all caught up.
+      {/* Body */}
+      <div className="max-h-80 overflow-y-auto scrollbar-hide">
+        {isLoading && (
+          <div className="flex items-center justify-center py-8 text-slate-500 text-sm">
+            <span className="w-4 h-4 border-2 border-surface-500 border-t-brand-400 rounded-full animate-spin mr-2" />
+            Loading...
           </div>
         )}
-        {!isLoading && !error && items.map((item) => (
-          <div
-            key={item.id}
-            className={`m-2 flex gap-3 rounded-2xl p-3 transition-colors ${item.is_read ? 'bg-white dark:bg-slate-900' : 'bg-brand-50 dark:bg-brand-950/30'}`}
-          >
-            <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-brand-600 dark:bg-slate-800 dark:text-brand-300">
-              {icons[item.type] || <Bell className="h-4 w-4" />}
-            </div>
-            <div>
-              <div className="flex items-start gap-2">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">{item.title}</h4>
-                {!item.is_read && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />}
-              </div>
-              <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{item.message}</p>
-            </div>
+        {error && (
+          <div className="m-3 px-3 py-2 bg-red-500/10 border border-red-500/20 rounded-xl text-xs text-red-400">{error}</div>
+        )}
+        {!isLoading && !error && !items.length && (
+          <div className="flex flex-col items-center gap-2 py-10 text-center px-4">
+            <Bell className="w-8 h-8 text-slate-600" />
+            <p className="text-sm text-slate-400">You're all caught up!</p>
           </div>
-        ))}
+        )}
+        {!isLoading && !error && items.map(item => {
+          const Icon = typeIcon[item.type] || Bell;
+          return (
+            <div key={item.id}
+              className={`flex gap-3 px-4 py-3 border-b border-surface-700 last:border-0 transition-fast ${
+                item.is_read ? '' : 'bg-brand-500/5'
+              }`}>
+              <div className={`p-1.5 rounded-lg flex-shrink-0 mt-0.5 ${item.is_read ? 'bg-surface-600' : 'bg-brand-500/15 border border-brand-500/20'}`}>
+                <Icon className={`w-3.5 h-3.5 ${item.is_read ? 'text-slate-500' : 'text-brand-400'}`} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-start gap-1.5">
+                  <p className="text-xs font-semibold text-white leading-snug">{item.title}</p>
+                  {!item.is_read && <span className="w-1.5 h-1.5 rounded-full bg-brand-400 flex-shrink-0 mt-1" />}
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{item.message}</p>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </motion.div>
   );
