@@ -3,7 +3,14 @@ import { Upload, ShieldCheck, CheckCircle, Loader2, AlertCircle, Image as ImageI
 import { motion, AnimatePresence } from 'motion/react';
 import { resolveAssetUrl, uploadPortfolioItem } from '../lib/api.js';
 
-const categories = ['Photography', 'Video Edit', 'Direction', 'Story Writing', 'Design', 'Music', 'Theatre'];
+const categories = [
+  'Acting', 'Direction', 'Cinematography', 'Editing', 'Screenplay',
+  'Visual Effects (VFX)', 'Sound Design', 'Music Composition', 'Production Design',
+  'Costume Design', 'Makeup & Hair', 'Stunt Coordination', 'Choreography',
+  'Casting', 'Color Grading', 'Lighting', 'Photography', 'Modelling',
+  'Graphic Design', 'Animation', 'Production Management', 'Location Management',
+  'Dubbing & Voice', 'Documentary',
+];
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'];
 
 export default function PortfolioUpload() {
@@ -32,7 +39,7 @@ export default function PortfolioUpload() {
     if (!allowedTypes.includes(file.type)) { setError('Please upload a JPEG, PNG, WEBP, or MP4 file.'); return; }
     if (file.size > 500 * 1024 * 1024) { setError('File exceeds 500 MB limit.'); return; }
     setSelectedFile(file);
-    setForm(f => ({ ...f, title: f.title || file.name.replace(/\.[^/.]+$/, ''), category: file.type === 'video/mp4' ? 'Video Edit' : f.category }));
+    setForm(f => ({ ...f, title: f.title || file.name.replace(/\.[^/.]+$/, ''), category: file.type === 'video/mp4' ? 'Editing' : f.category }));
     setUploadState('ready');
   };
 

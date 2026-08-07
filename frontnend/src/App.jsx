@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import LandingPage       from './pages/LandingPage.jsx';
 import AuthPage          from './pages/AuthPage.jsx';
 import Dashboard         from './pages/Dashboard.jsx';
+import FeedPage          from './pages/FeedPage.jsx';
 import PortfolioUpload   from './pages/PortfolioUpload.jsx';
 import JobsPage          from './pages/JobsPage.jsx';
 import CompanyProfile    from './pages/CompanyProfile.jsx';
@@ -41,7 +42,7 @@ function AnimatedRoutes({ user, handleLogin, handleLogout, isDarkMode, onToggleD
       ) : (
         <div className="flex flex-1" key="app-main">
           <Sidebar user={user} onLogout={handleLogout} />
-          <div className="flex-1 flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
+          <div className="flex-1 flex flex-col overflow-hidden bg-surface-900">
             <Navbar
               user={user}
               onOpenProfile={onOpenProfile}
@@ -57,6 +58,7 @@ function AnimatedRoutes({ user, handleLogin, handleLogout, isDarkMode, onToggleD
                   transition={{ duration: 0.2 }}
                 >
                   <Routes location={location}>
+                    <Route path="/feed"           element={<FeedPage user={user} />} />
                     <Route path="/dashboard"      element={<Dashboard user={user} />} />
                     <Route path="/upload"         element={<PortfolioUpload user={user} />} />
                     <Route path="/jobs"           element={<JobsPage user={user} />} />
@@ -65,7 +67,7 @@ function AnimatedRoutes({ user, handleLogin, handleLogout, isDarkMode, onToggleD
                     <Route path="/settings"       element={<SettingsPage user={user} isDarkMode={isDarkMode} onToggleDarkMode={onToggleDarkMode} />} />
                     <Route path="/company/:id"    element={<CompanyProfile user={user} />} />
                     <Route path="/profile/:id"    element={<PublicProfile />} />
-                    <Route path="*"               element={<Navigate to="/dashboard" />} />
+                    <Route path="*"               element={<Navigate to="/feed" />} />
                   </Routes>
                 </motion.div>
               </AnimatePresence>
@@ -141,15 +143,18 @@ export default function App() {
 
   if (isRestoringSession) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 dark:bg-slate-950 dark:text-slate-400">
-        Loading TalentVerse...
+      <div className="min-h-screen flex items-center justify-center bg-surface-900 text-slate-400">
+        <div className="flex items-center gap-3">
+          <span className="w-5 h-5 border-2 border-surface-600 border-t-brand-400 rounded-full animate-spin" />
+          Loading TalentVerse...
+        </div>
       </div>
     );
   }
 
   return (
     <Router>
-      <div className="min-h-screen overflow-hidden bg-slate-50 transition-colors duration-500 ease-out dark:bg-slate-950">
+      <div className="min-h-screen overflow-hidden bg-surface-900" style={{ colorScheme: 'dark' }}>
         <AnimatePresence>
           {isThemeAnimating && (
             <motion.div

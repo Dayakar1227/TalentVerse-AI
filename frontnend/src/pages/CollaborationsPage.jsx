@@ -69,10 +69,10 @@ export default function CollaborationsPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-            <span className="text-xs text-slate-500 font-medium uppercase tracking-widest">AI Matchmaker</span>
+            <span className="text-xs text-slate-500 font-medium uppercase tracking-widest">Location-based Matching</span>
           </div>
-          <h1 className="font-display text-2xl font-bold text-white">Creative Collaborations</h1>
-          <p className="text-sm text-slate-400 mt-1">Find your next crew across India's creative metros.</p>
+          <h1 className="font-display text-2xl font-bold text-white">Film Collaborations</h1>
+          <p className="text-sm text-slate-400 mt-1">Find your crew, cast, or co-creator — near you or across India.</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={handleLocate}
@@ -90,12 +90,12 @@ export default function CollaborationsPage() {
       <div className="card p-4 flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-          <input type="text" placeholder="Search by city, role, or project..."
+          <input type="text" placeholder="Search by city, craft, or project name..."
             value={search} onChange={e => setSearch(e.target.value)}
             className="input pl-9 py-2.5 text-sm" />
         </div>
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
-          {['All', 'Film', 'Photography', 'Video', 'Theatre', 'Music'].map(cat => (
+          {['All', 'Film', 'Short Film', 'Music Video', 'OTT', 'Documentary', 'Photography', 'Modelling'].map(cat => (
             <button key={cat} onClick={() => setFilter(cat)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-fast border ${
                 filter === cat
@@ -191,9 +191,9 @@ export default function CollaborationsPage() {
       {/* Featured categories */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { title: 'Bollywood Sprints', desc: 'Fast commercial shoots in Mumbai.', color: 'from-indigo-600/80 to-indigo-800/80', icon: '🎬' },
-          { title: 'OTT Content Crews', desc: 'Web-series production in Delhi & Bengaluru.', color: 'from-brand-600/80 to-brand-800/80', icon: '📺' },
-          { title: 'Vernacular Creators', desc: 'Regional language storytellers & artists.', color: 'from-teal-600/80 to-teal-800/80', icon: '🌏' },
+          { title: 'Bollywood Feature Films', desc: 'Connect with directors, DPs, and actors for Mumbai productions.', color: 'from-indigo-600/80 to-indigo-800/80', icon: '🎬' },
+          { title: 'OTT & Web Series', desc: 'Build your crew for Netflix, Prime, and Hotstar originals.', color: 'from-brand-600/80 to-brand-800/80', icon: '📺' },
+          { title: 'Regional Cinema', desc: 'Tamil, Telugu, Kannada, Malayalam — find pan-India talent.', color: 'from-teal-600/80 to-teal-800/80', icon: '🌏' },
         ].map((c, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} viewport={{ once: true }}
             className={`relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br ${c.color} border border-white/10 cursor-pointer group hover:scale-[1.02] transition-fast`}>

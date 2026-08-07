@@ -172,3 +172,17 @@ export async function applyToJob(jobId) {
     body: JSON.stringify({}),
   });
 }
+
+export async function getFeed({ page = 1, limit = 12, category = '' } = {}) {
+  const params = new URLSearchParams({ page, limit });
+  if (category && category !== 'All') params.set('category', category);
+  return request(`/api/feed/?${params.toString()}`);
+}
+
+export async function likeFeedItem(itemId) {
+  return request(`/api/feed/${itemId}/like`, { method: 'POST', body: JSON.stringify({}) });
+}
+
+export async function recordView(itemId) {
+  return request(`/api/feed/${itemId}/view`, { method: 'POST', body: JSON.stringify({}) });
+}

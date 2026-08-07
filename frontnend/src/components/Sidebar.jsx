@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Upload, Briefcase, Users,
-  GraduationCap, Settings, LogOut, ChevronLeft, ChevronRight,
-  Zap
+  BookOpen, Settings, LogOut, ChevronLeft, ChevronRight,
+  Zap, Home
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Logo from './Logo.jsx';
 
 const navItems = [
+  { icon: Home,            label: 'Feed',           path: '/feed',           color: 'text-gold-400' },
   { icon: LayoutDashboard, label: 'Dashboard',      path: '/dashboard',      color: 'text-brand-400' },
-  { icon: Upload,          label: 'Portfolio',      path: '/upload',         color: 'text-violet-400' },
-  { icon: Briefcase,       label: 'Jobs',           path: '/jobs',           color: 'text-blue-400' },
+  { icon: Upload,          label: 'My Reel',        path: '/upload',         color: 'text-violet-400' },
+  { icon: Briefcase,       label: 'Castings & Jobs', path: '/jobs',          color: 'text-blue-400' },
   { icon: Users,           label: 'Collaborations', path: '/collaborations', color: 'text-teal-400' },
-  { icon: GraduationCap,   label: 'Learning',       path: '/learning',       color: 'text-gold-400' },
+  { icon: BookOpen,        label: 'Learn Craft',    path: '/learning',       color: 'text-gold-400' },
   { icon: Settings,        label: 'Settings',       path: '/settings',       color: 'text-slate-400' },
 ];
 
