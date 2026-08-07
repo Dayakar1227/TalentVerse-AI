@@ -25,11 +25,11 @@ class Settings(BaseSettings):
     PORT: int = 8000
 
     # Database
-    MONGODB_URI: str
+    MONGODB_URI: Optional[str] = None
     DB_NAME: str = "Talentverse"
 
     # JWT
-    SECRET_KEY: str
+    SECRET_KEY: str = "dev-secret-key-change-me"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080  # 7 days
 

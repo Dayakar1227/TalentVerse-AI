@@ -12,7 +12,7 @@ mongomock==4.1.2
 # Data Validation
 pydantic[email]==2.10.3
 pydantic-settings==2.6.1
-pydantic-core==2.27.2
+pydantic-core==2.27.1
 
 # Authentication & Security
 python-jose[cryptography]==3.3.0
