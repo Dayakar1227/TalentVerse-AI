@@ -7,6 +7,7 @@ import AuthPage          from './pages/AuthPage.jsx';
 import Dashboard         from './pages/Dashboard.jsx';
 import FeedPage          from './pages/FeedPage.jsx';
 import InboxPage         from './pages/InboxPage.jsx';
+import GroupChatPage     from './pages/GroupChatPage.jsx';
 import PortfolioUpload   from './pages/PortfolioUpload.jsx';
 import JobsPage          from './pages/JobsPage.jsx';
 import CompanyProfile    from './pages/CompanyProfile.jsx';
@@ -64,6 +65,8 @@ function AnimatedRoutes({ user, handleLogin, handleLogout, isDarkMode, onToggleD
                     <Route path="/upload"         element={<PortfolioUpload user={user} />} />
                     <Route path="/inbox"          element={<InboxPage user={user} />} />
                     <Route path="/inbox/:userId"  element={<InboxPage user={user} />} />
+                    <Route path="/groups"         element={<GroupChatPage user={user} />} />
+                    <Route path="/groups/:groupId" element={<GroupChatPage user={user} />} />
                     <Route path="/jobs"           element={<JobsPage user={user} />} />
                     <Route path="/collaborations" element={<CollaborationsPage user={user} />} />
                     <Route path="/learning"       element={<LearningPage user={user} />} />

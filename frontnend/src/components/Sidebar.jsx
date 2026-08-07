@@ -13,6 +13,7 @@ const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard',     path: '/dashboard',      color: 'text-brand-400' },
   { icon: Upload,        label: 'My Reel',         path: '/upload',         color: 'text-violet-400' },
   { icon: MessageSquare, label: 'Inbox',           path: '/inbox',          color: 'text-teal-400' },
+  { icon: Users,         label: 'Groups',          path: '/groups',         color: 'text-cyan-400' },
   { icon: Briefcase,     label: 'Castings & Jobs', path: '/jobs',           color: 'text-blue-400' },
   { icon: Users,         label: 'Collaborations',  path: '/collaborations', color: 'text-rose-400' },
   { icon: BookOpen,      label: 'Learn Craft',     path: '/learning',       color: 'text-amber-400' },

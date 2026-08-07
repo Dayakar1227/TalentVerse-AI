@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from config.database import close_db, connect_db
 from config.settings import settings
-from routes import auth, collaborations, companies, jobs, portfolio, users, feed, messages
+from routes import auth, collaborations, companies, jobs, portfolio, users, feed, messages, groups
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -82,6 +82,7 @@ app.include_router(
 app.include_router(companies.router, prefix="/api/companies", tags=["Companies"])
 app.include_router(feed.router, prefix="/api/feed", tags=["Feed"])
 app.include_router(messages.router, prefix="/api/messages", tags=["Messages"])
+app.include_router(groups.router, prefix="/api/groups", tags=["Groups"])
 
 
 # Health check endpoint

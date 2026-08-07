@@ -136,3 +136,25 @@ export function createChatSocket(otherUserId) {
   const wsBase = base.replace(/^https?/, match => match === 'https' ? 'wss' : 'ws');
   return new WebSocket(`${wsBase}/api/messages/ws/${otherUserId}?token=${token}`);
 }
+
+// ── Groups ────────────────────────────────────────────────────────────────────
+export async function getGroups() { return request('/api/groups/'); }
+export async function getGroup(groupId) { return request(`/api/groups/${groupId}`); }
+export async function createGroup(payload) {
+  return request('/api/groups/create', { method: 'POST', body: JSON.stringify(payload) });
+}
+export async function joinGroup(groupId) {
+  return request(`/api/groups/${groupId}/join`, { method: 'POST', body: JSON.stringify({}) });
+}
+export async function getGroupMessages(groupId, limit = 50) {
+  return request(`/api/groups/${groupId}/messages?limit=${limit}`);
+}
+export async function sendGroupMessage(groupId, content) {
+  return request(`/api/groups/${groupId}/messages`, { method: 'POST', body: JSON.stringify({ content }) });
+}
+export function createGroupSocket(groupId) {
+  const token = getToken();
+  const base = API_BASE_URL || window.location.origin;
+  const wsBase = base.replace(/^https?/, match => match === 'https' ? 'wss' : 'ws');
+  return new WebSocket(`${wsBase}/api/groups/ws/${groupId}?token=${token}`);
+}
