@@ -76,6 +76,8 @@ export async function uploadAvatar(file) {
 export async function getNotifications() { return request('/api/users/notifications'); }
 export async function markNotificationsRead() { return request('/api/users/notifications/read', { method: 'POST', body: JSON.stringify({}) }); }
 export async function getPublicUser(userId) { return normalizeUser(await request(`/api/users/${userId}`)); }
+export async function searchUsers(q) { return request(`/api/users/search/users?q=${encodeURIComponent(q)}`); }
+export async function deleteAccount() { return request('/api/users/me', { method: 'DELETE' }); }
 
 // ── Portfolio ─────────────────────────────────────────────────────────────────
 export async function getPortfolioItems() { return request('/api/portfolio/'); }
@@ -94,14 +96,32 @@ export async function getCollaborations(params = {}) {
   const suffix = searchParams.toString() ? `?${searchParams.toString()}` : '';
   return request(`/api/collaborations/${suffix}`);
 }
+export async function createCollaboration(payload) {
+  return request('/api/collaborations/', { method: 'POST', body: JSON.stringify(payload) });
+}
 export async function expressCollaborationInterest(collaborationId) {
   return request(`/api/collaborations/${collaborationId}/interest`, { method: 'POST', body: JSON.stringify({}) });
 }
 
 // ── Jobs ──────────────────────────────────────────────────────────────────────
+export async function getJobs({ category, search, type, location, limit = 20 } = {}) {
+  const p = new URLSearchParams({ limit });
+  if (category && category !== 'All') p.set('category', category);
+  if (search) p.set('search', search);
+  if (type) p.set('type', type);
+  if (location) p.set('location', location);
+  return request(`/api/jobs/?${p.toString()}`);
+}
+export async function postJob(payload) {
+  return request('/api/jobs/', { method: 'POST', body: JSON.stringify(payload) });
+}
 export async function applyToJob(jobId) {
   return request(`/api/jobs/${jobId}/apply`, { method: 'POST', body: JSON.stringify({}) });
 }
+
+// ── Companies ─────────────────────────────────────────────────────────────────
+export async function getCompany(companyId) { return request(`/api/companies/${companyId}`); }
+export async function listCompanies() { return request('/api/companies/'); }
 
 // ── Feed ──────────────────────────────────────────────────────────────────────
 export async function getFeed({ page = 1, limit = 12, category = '' } = {}) {

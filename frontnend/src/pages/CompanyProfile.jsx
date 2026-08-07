@@ -1,14 +1,48 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { MapPin, Building2, Globe, ArrowLeft, CheckCircle, ExternalLink, Users, ArrowUpRight } from 'lucide-react';
+import { MapPin, Building2, Globe, ArrowLeft, CheckCircle, ExternalLink, Users, ArrowUpRight, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { mockCompanies, mockJobs } from '../data/mockData.js';
+import { getCompany } from '../lib/api.js';
 
 export default function CompanyProfile({ user }) {
   const { id } = useParams();
-  const company = id ? mockCompanies[id] : null;
+  const [company, setCompany] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [status, setStatus] = useState('loading');
 
-  if (!company) return (
+  useEffect(() => {
+    let active = true;
+    setStatus('loading');
+    // Try API first, fall back to mock
+    getCompany(id)
+      .then(data => {
+        if (!active) return;
+        setCompany(data);
+        setJobs(data.jobs || []);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        const mock = id ? mockCompanies[id] : null;
+        if (mock) {
+          setCompany(mock);
+          setJobs(mockJobs.filter(j => j.companyId === id));
+          setStatus('ready');
+        } else {
+          setStatus('error');
+        }
+      });
+    return () => { active = false; };
+  }, [id]);
+
+  if (status === 'loading') return (
+    <div className="flex items-center justify-center py-20 text-slate-400 gap-2">
+      <Loader2 className="w-5 h-5 animate-spin" /> Loading company profile...
+    </div>
+  );
+
+  if (status === 'error' || !company) return (
     <div className="flex flex-col items-center gap-4 py-20 text-center p-1">
       <div className="p-4 rounded-2xl bg-surface-700 border border-surface-600">
         <Building2 className="w-10 h-10 text-slate-500" />
@@ -22,8 +56,6 @@ export default function CompanyProfile({ user }) {
       </Link>
     </div>
   );
-
-  const companyJobs = mockJobs.filter(j => j.companyId === id);
 
   return (
     <div className="space-y-6 p-1 max-w-5xl mx-auto">
@@ -81,11 +113,11 @@ export default function CompanyProfile({ user }) {
           {/* Open gigs */}
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-white">Open Gigs ({companyJobs.length})</h2>
+              <h2 className="font-semibold text-white">Open Gigs ({jobs.length})</h2>
             </div>
             <div className="space-y-3">
-              {companyJobs.map((job, i) => (
-                <motion.div key={job.id}
+              {jobs.map((job, i) => (
+                <motion.div key={job.id || i}
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.06 }}
                   className="card-hover p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
@@ -100,7 +132,7 @@ export default function CompanyProfile({ user }) {
                   </div>
                 </motion.div>
               ))}
-              {!companyJobs.length && (
+              {!jobs.length && (
                 <div className="card p-6 text-center">
                   <p className="text-sm text-slate-400">No open positions right now.</p>
                 </div>

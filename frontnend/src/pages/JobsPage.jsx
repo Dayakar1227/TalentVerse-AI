@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Search, MapPin, Briefcase, Star, Clock, CheckCircle, Loader2, SlidersHorizontal, Bookmark, ArrowUpRight, Film } from 'lucide-react';
-import { motion } from 'motion/react';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Search, MapPin, Briefcase, Star, Clock, CheckCircle, Loader2, SlidersHorizontal, Bookmark, ArrowUpRight, Film, Plus, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { mockJobs, JOB_CATEGORIES } from '../data/mockData.js';
-import { applyToJob } from '../lib/api.js';
+import { applyToJob, getJobs } from '../lib/api.js';
 
 const typeColors = {
   'Full-time':  'text-teal-400 bg-teal-500/10 border-teal-500/20',
@@ -19,13 +19,34 @@ export default function JobsPage({ user }) {
   const [appliedJobs, setAppliedJobs] = useState(new Set());
   const [savedJobs, setSavedJobs] = useState(new Set());
   const [error, setError] = useState('');
+  const [apiJobs, setApiJobs] = useState([]);
+  const [apiLoading, setApiLoading] = useState(true);
 
-  const filteredJobs = mockJobs.filter(job =>
-    (filter === 'All' || job.category === filter) &&
-    (job.title.toLowerCase().includes(search.toLowerCase()) ||
-     job.company.toLowerCase().includes(search.toLowerCase()) ||
-     job.location.toLowerCase().includes(search.toLowerCase()))
-  );
+  // Load real jobs from API, fall back to mock
+  useEffect(() => {
+    let active = true;
+    setApiLoading(true);
+    getJobs({ category: filter, search, limit: 30 })
+      .then(data => { if (active) setApiJobs(data || []); })
+      .catch(() => { if (active) setApiJobs([]); })
+      .finally(() => { if (active) setApiLoading(false); });
+    return () => { active = false; };
+  }, [filter, search]);
+
+  // Merge: real API jobs first, then mock jobs not already in API (by title match)
+  const filteredJobs = apiLoading
+    ? []
+    : (() => {
+        const allJobs = [...apiJobs, ...mockJobs.filter(m =>
+          !apiJobs.some(a => a.title?.toLowerCase() === m.title?.toLowerCase())
+        )];
+        return allJobs.filter(job =>
+          (filter === 'All' || job.category === filter) &&
+          (!search || job.title?.toLowerCase().includes(search.toLowerCase()) ||
+           job.company?.toLowerCase().includes(search.toLowerCase()) ||
+           job.location?.toLowerCase().includes(search.toLowerCase()))
+        );
+      })();
 
   const handleApply = async (jobId) => {
     try {
@@ -82,7 +103,9 @@ export default function JobsPage({ user }) {
 
       {/* Jobs grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {filteredJobs.length > 0 ? filteredJobs.map((job, i) => {
+        {apiLoading ? (
+          Array(4).fill(0).map((_, i) => <div key={i} className="card h-44 animate-pulse bg-surface-700 rounded-2xl" />)
+        ) : filteredJobs.length > 0 ? filteredJobs.map((job, i) => {
           const canApply = user.trustScore >= job.minTrustScore;
           const applied = appliedJobs.has(job.id);
           const applying = applyingJobId === job.id;

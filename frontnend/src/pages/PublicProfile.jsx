@@ -137,13 +137,16 @@ export default function PublicProfile() {
                 </div>
                 <div className="flex gap-2">
                   <input value={chatMsg} onChange={e => setChatMsg(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && chatMsg.trim()) { window.location.hash = `/inbox/${profile.id}`; } }}
                     placeholder="Type a message..."
                     className="input text-xs flex-1 py-2" />
-                  <button className="btn-primary text-xs py-2 px-3">
+                  <button
+                    onClick={() => { if (chatMsg.trim()) window.location.hash = `/inbox/${profile.id}`; }}
+                    className="btn-primary text-xs py-2 px-3">
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="text-xs text-slate-600 mt-2">Messaging coming in Phase 3</p>
+                <p className="text-xs text-slate-600 mt-1.5">Opens in your Inbox</p>
               </motion.div>
             )}
           </div>

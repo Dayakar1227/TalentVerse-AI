@@ -194,6 +194,40 @@ async def upload_avatar(
     return serialize_user(updated)
 
 
+@router.get("/search/users")
+async def search_users(
+    q: str,
+    limit: int = 10,
+    db=Depends(get_db),
+):
+    """Search users by name, role, or craft."""
+    if not q or len(q) < 2:
+        return []
+    pattern = {"$regex": q, "$options": "i"}
+    cursor = db.users.find({
+        "$or": [{"name": pattern}, {"roles": pattern}, {"bio": pattern}, {"location": pattern}]
+    }).limit(limit)
+    users = [serialize_user(u) for u in await cursor.to_list(limit)]
+    return users
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(
+    current_user=Depends(get_current_user),
+    db=Depends(get_db),
+):
+    """Permanently delete the current user's account and all their data."""
+    uid = current_user["_id"]
+    uid_str = str(uid)
+    # Delete all user data
+    await db.users.delete_one({"_id": uid})
+    await db.portfolio.delete_many({"user_id": uid_str})
+    await db.collaborations.delete_many({"creator_id": uid_str})
+    await db.job_applications.delete_many({"user_id": uid_str})
+    await db.conversations.delete_many({"participants": uid_str})
+    await db.messages.delete_many({"$or": [{"from_id": uid_str}, {"to_id": uid_str}]})
+
+
 @router.get("/{user_id}", response_model=UserPublic)
 async def get_user(user_id: str, db=Depends(get_db)):
     if not ObjectId.is_valid(user_id):

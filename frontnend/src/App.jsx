@@ -70,7 +70,7 @@ function AnimatedRoutes({ user, handleLogin, handleLogout, isDarkMode, onToggleD
                     <Route path="/jobs"           element={<JobsPage user={user} />} />
                     <Route path="/collaborations" element={<CollaborationsPage user={user} />} />
                     <Route path="/learning"       element={<LearningPage user={user} />} />
-                    <Route path="/settings"       element={<SettingsPage user={user} isDarkMode={isDarkMode} onToggleDarkMode={onToggleDarkMode} />} />
+                    <Route path="/settings"       element={<SettingsPage user={user} isDarkMode={isDarkMode} onToggleDarkMode={onToggleDarkMode} onEditProfile={() => setIsEditProfileOpen(true)} onLogout={handleLogout} />} />
                     <Route path="/company/:id"    element={<CompanyProfile user={user} />} />
                     <Route path="/profile/:id"    element={<PublicProfile />} />
                     <Route path="*"               element={<Navigate to="/feed" />} />

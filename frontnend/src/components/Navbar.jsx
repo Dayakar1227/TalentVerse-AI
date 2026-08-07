@@ -1,14 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Bell, Search, UserPen, Sun, Moon, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
 import NotificationsPanel from './NotificationsPanel.jsx';
-import { getNotifications, resolveAssetUrl } from '../lib/api.js';
+import { getNotifications, resolveAssetUrl, searchUsers } from '../lib/api.js';
 
 export default function Navbar({ user, onOpenProfile, onEditProfile, isDarkMode, onToggleDarkMode }) {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const searchRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let active = true;
@@ -18,42 +23,78 @@ export default function Navbar({ user, onOpenProfile, onEditProfile, isDarkMode,
     return () => { active = false; };
   }, [user.id]);
 
+  // Live search
+  useEffect(() => {
+    if (!searchValue.trim() || searchValue.length < 2) { setSearchResults([]); return; }
+    let active = true;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      searchUsers(searchValue)
+        .then(data => { if (active) setSearchResults(data || []); })
+        .catch(() => { if (active) setSearchResults([]); })
+        .finally(() => { if (active) setSearching(false); });
+    }, 350);
+    return () => { active = false; clearTimeout(timer); };
+  }, [searchValue]);
+
+  const closeSearch = () => { setSearchOpen(false); setSearchValue(''); setSearchResults([]); };
+
+  const handleResultClick = (userId) => {
+    closeSearch();
+    navigate(`/profile/${userId}`);
+  };
+
   return (
     <header className="h-14 bg-surface-800/80 backdrop-blur-xl border-b border-surface-700 flex items-center justify-between px-4 md:px-6 sticky top-0 z-10">
 
       {/* Search */}
-      <div className="flex items-center gap-3 flex-1 max-w-md">
+      <div className="flex items-center gap-3 flex-1 max-w-md relative">
         <AnimatePresence mode="wait">
           {searchOpen ? (
-            <motion.div
-              key="search-open"
-              initial={{ opacity: 0, width: 120 }}
-              animate={{ opacity: 1, width: '100%' }}
-              exit={{ opacity: 0, width: 120 }}
-              className="relative flex items-center w-full"
-            >
+            <motion.div key="search-open" initial={{ opacity: 0, width: 120 }} animate={{ opacity: 1, width: '100%' }} exit={{ opacity: 0, width: 120 }}
+              className="relative flex items-center w-full">
               <Search className="absolute left-3 w-4 h-4 text-slate-500" />
-              <input
-                autoFocus
-                type="text"
-                value={searchValue}
+              <input autoFocus type="text" value={searchValue}
                 onChange={e => setSearchValue(e.target.value)}
-                placeholder="Search skills, projects, people..."
-                className="input pl-9 pr-9 py-2 text-sm h-9"
-              />
-              <button onClick={() => { setSearchOpen(false); setSearchValue(''); }} className="absolute right-2.5 text-slate-500 hover:text-white">
+                placeholder="Search talents by name, craft, city..."
+                className="input pl-9 pr-9 py-2 text-sm h-9" />
+              <button onClick={closeSearch} className="absolute right-2.5 text-slate-500 hover:text-white">
                 <X className="w-4 h-4" />
               </button>
+
+              {/* Results dropdown */}
+              <AnimatePresence>
+                {(searchResults.length > 0 || (searching && searchValue.length >= 2)) && (
+                  <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
+                    className="absolute top-11 left-0 right-0 bg-surface-800 border border-surface-600 rounded-xl shadow-glow overflow-hidden z-50">
+                    {searching && <div className="px-4 py-3 text-xs text-slate-400 flex items-center gap-2">
+                      <span className="w-3 h-3 border border-surface-500 border-t-brand-400 rounded-full animate-spin" />
+                      Searching...
+                    </div>}
+                    {searchResults.map(u => (
+                      <button key={u.id} onClick={() => handleResultClick(u.id)}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-surface-700 transition-fast text-left">
+                        <img src={u.avatar} alt={u.name} className="w-7 h-7 rounded-full object-cover border border-surface-500 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-white truncate">{u.name}</p>
+                          <p className="text-xs text-slate-500 truncate">{u.roles?.join(', ') || u.role}</p>
+                        </div>
+                        {u.location && <span className="text-xs text-slate-600 flex-shrink-0 ml-auto">{u.location}</span>}
+                      </button>
+                    ))}
+                    {!searching && searchResults.length === 0 && searchValue.length >= 2 && (
+                      <div className="px-4 py-3 text-xs text-slate-400">No talents found for "{searchValue}"</div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           ) : (
-            <motion.button
-              key="search-closed"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.button key="search-closed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-700 border border-surface-600 text-slate-400 hover:text-white hover:border-surface-500 transition-fast text-sm"
-            >
+              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-700 border border-surface-600 text-slate-400 hover:text-white hover:border-surface-500 transition-fast text-sm">
               <Search className="w-4 h-4" />
-              <span className="hidden sm:block">Search...</span>
+              <span className="hidden sm:block">Search talents...</span>
               <kbd className="hidden sm:block text-xs bg-surface-600 px-1.5 py-0.5 rounded font-mono">⌘K</kbd>
             </motion.button>
           )}
