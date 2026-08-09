@@ -24,6 +24,6 @@ services:
       - key: PYTHON_VERSION
         value: "3.11.9"
       - key: ALLOWED_ORIGINS
-        value: '["https://talentverse-ai.vercel.app","https://talentverse-ai-1.onrender.com","http://localhost:3000","http://localhost:5173"]'
+        value: '["https://talent-verse-ai.vercel.app","https://talentverse-ai-1.onrender.com","http://localhost:3000","http://localhost:5173"]'
       - key: FRONTEND_URL
-        value: https://talentverse-ai.vercel.app
+        value: https://talent-verse-ai.vercel.app

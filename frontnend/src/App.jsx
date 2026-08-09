@@ -160,7 +160,7 @@ export default function App() {
 
   return (
     <Router>
-      <div className="min-h-screen overflow-hidden bg-surface-900" style={{ colorScheme: 'dark' }}>
+      <div className={`min-h-screen overflow-hidden bg-surface-900 ${isDarkMode ? 'text-white' : 'text-slate-900'}`} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}>
         <AnimatePresence>
           {isThemeAnimating && (
             <motion.div
@@ -181,6 +181,7 @@ export default function App() {
           animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
           transition={{ duration: 1.05, ease: [0.16, 1, 0.3, 1] }}
           className="min-h-screen flex flex-col origin-center"
+          style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
         >
           <AnimatedRoutes
             user={user}

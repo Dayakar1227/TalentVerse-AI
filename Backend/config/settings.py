@@ -46,6 +46,7 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "https://talentverse-ai.vercel.app",
+        "https://talent-verse-ai.vercel.app",
         "https://*.vercel.app",
     ]
 

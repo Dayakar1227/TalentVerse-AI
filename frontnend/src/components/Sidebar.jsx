@@ -71,28 +71,7 @@ export default function Sidebar({ user, onLogout }) {
         })}
       </nav>
 
-      {/* Bottom: trust score + user + logout */}
-      <div className="px-2 py-4 border-t border-surface-700 space-y-2">
-        <AnimatePresence>
-          {!collapsed && (
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
-              className="mx-1 rounded-xl bg-gradient-to-br from-brand-500/20 to-gold-500/10 border border-brand-500/20 p-3">
-              <div className="flex items-center gap-2 mb-2">
-                <Zap className="w-3.5 h-3.5 text-gold-400" />
-                <span className="text-xs text-slate-400 font-medium">Trust Score</span>
-              </div>
-              <div className="flex items-end justify-between mb-1.5">
-                <span className="text-lg font-bold text-white font-display">{user.trustScore}%</span>
-                <span className="text-xs text-brand-400 font-semibold">{user.trustScoreLevel}</span>
-              </div>
-              <div className="h-1.5 bg-surface-600 rounded-full overflow-hidden">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${user.trustScore}%` }} transition={{ duration: 1.2, ease: 'easeOut' }}
-                  className="h-full bg-gradient-to-r from-brand-500 to-gold-400 rounded-full" />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
+      <div className="px-2 py-4 border-t border-surface-700">
         <div className={`flex items-center gap-2.5 px-2 py-2 rounded-xl ${collapsed ? 'justify-center' : ''}`}>
           <img src={user.avatar} alt={user.name} className="w-8 h-8 rounded-full object-cover border border-surface-500 flex-shrink-0" />
           <AnimatePresence>
